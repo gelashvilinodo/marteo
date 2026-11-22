@@ -1995,6 +1995,14 @@ model SystemJob {
 }
 
 // ადმინის ბანერი ყველა მომხმარებლის დაშბორდზე (მაგ. ტექნიკური სამუშაოები).
+// საიტის ერთჯერადი პარამეტრები, რომლებსაც ადმინი რთავს (მაგ. "new-year-theme": true/false).
+model SystemSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
 model SystemBanner {
   id          String    @id @default(cuid())
   message     String

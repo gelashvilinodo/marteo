@@ -1,5 +1,5 @@
 // საახალწლო თემა დაშბორდისთვის (ლენდინგზე არ ჩანს). თავისით არასდროს ირთვება:
-// ჩასართავად გარემოს ცვლადი MARTEO_NEW_YEAR_THEME=on უნდა დაემატოს, გამოსართავად წაიშალოს.
+// ადმინი რთავს და თიშავს (ადმინ პანელი → სისტემა), იხ. new-year-setting.ts.
 // ფაილი კლიენტზეც გამოიყენება, ამიტომ აქ მხოლოდ სუფთა ლოგიკაა.
 
 const TBILISI_OFFSET_MS = 4 * 60 * 60 * 1000;
@@ -16,8 +16,8 @@ export function newYearStart(year: number) {
 }
 
 // წლის მეორე ნახევარში ვხვდებით მომავალ წელს, პირველში (იანვარში) უკვე დამდგარს.
-export function getNewYearSeason(now: Date, flag?: string): NewYearSeason | null {
-    if (flag !== "on") return null;
+export function getNewYearSeason(now: Date, enabled: boolean): NewYearSeason | null {
+    if (!enabled) return null;
 
     const local = new Date(now.getTime() + TBILISI_OFFSET_MS);
     const year = local.getUTCMonth() >= 6 ? local.getUTCFullYear() + 1 : local.getUTCFullYear();

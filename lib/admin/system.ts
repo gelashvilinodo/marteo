@@ -4,6 +4,7 @@ import { getAdminUser } from "./authorization";
 import { AdminAccessError } from "./overview";
 import { AdminActionError } from "./actions";
 import { createPgReader } from "@/lib/database/pg-reader";
+import { NEW_YEAR_THEME_KEY } from "@/lib/seasonal/new-year-setting";
 
 // The cron's tasks (worker.mjs; every 5 minutes, most of them only at minute 0). Listed even before their first run, so a missing one stands out.
 // schedule: how often each task really runs (Tbilisi time), shown on its card.
@@ -131,6 +132,19 @@ export async function cancelBanner(prisma: PrismaClient, adminId: string, banner
     return "ბანერი მოიხსნა.";
 }
 
+// საახალწლო დიზაინი ყველა მომხმარებლის დაშბორდზე (ლენდინგზე არა). თავისით არ ირთვება.
+export async function setNewYearTheme(prisma: PrismaClient, adminId: string, input: { enabled?: unknown }) {
+    if (typeof input.enabled !== "boolean") throw new AdminActionError("მნიშვნელობა არასწორია.");
+    const enabled = input.enabled;
+    await prisma.systemSetting.upsert({
+        where: { key: NEW_YEAR_THEME_KEY },
+        create: { key: NEW_YEAR_THEME_KEY, value: enabled, updatedById: adminId },
+        update: { value: enabled, updatedById: adminId },
+    });
+    await prisma.adminAuditLog.create({ data: { adminId, action: "new-year-theme", targetType: "PLATFORM", targetId: NEW_YEAR_THEME_KEY, after: { enabled } } });
+    return enabled ? "საახალწლო დიზაინი ჩაირთო ყველა მომხმარებლის დაშბორდზე." : "საახალწლო დიზაინი გამოირთო.";
+}
+
 // Global log of admin actions: what was done, by whom and to which account or business.
 export const AUDIT_GROUPS = {
     users: { label: "მომხმარებლები", actions: ["verify-email", "verify-phone", "suspend", "unsuspend", "end-sessions", "send-password-reset", "user-delete"] },
@@ -138,7 +152,7 @@ export const AUDIT_GROUPS = {
     ai: { label: "მართეო AI", actions: ["ai-settings"] },
     exports: { label: "ექსპორტი", actions: ["export-users", "export-businesses", "export-payments"] },
     security: { label: "ადმინის შესვლა", actions: ["admin-2fa-enable", "admin-2fa-reset", "admin-device-trust", "admin-device-revoke", "admin-backup-used", "admin-backup-regenerate"] },
-    system: { label: "სისტემა", actions: ["banner-create", "banner-cancel", "errors-resolve"] },
+    system: { label: "სისტემა", actions: ["banner-create", "banner-cancel", "errors-resolve", "new-year-theme"] },
 } as const;
 
 export type AuditGroup = keyof typeof AUDIT_GROUPS;

@@ -55,6 +55,43 @@ export function ResolveAllButton({ count }: { count: number }) {
     </>;
 }
 
+// საახალწლო დიზაინის ჩამრთველი: მოქმედებს ყველა მომხმარებლის დაშბორდზე, ამიტომ დადასტურებას ითხოვს.
+export function NewYearThemeSwitch({ enabled }: { enabled: boolean }) {
+    const router = useRouter();
+    const [open, setOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
+
+    return <div>
+        {notice && <p role="status" className="mb-3 flex items-start gap-2 rounded-xl bg-success/10 px-3 py-2 text-sm text-success">
+            <Icon icon="solar:check-circle-bold" className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{notice}
+        </p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+                <p className="flex items-center gap-2 text-sm font-medium text-text-primary">
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${enabled ? "bg-success" : "bg-border"}`} aria-hidden="true" />
+                    {enabled ? "ჩართულია" : "გამორთულია"}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-text-secondary">გირლანდა, თოვლი, მილოცვა და წლის შეჯამების ბარათი ყველა მომხმარებლის დაშბორდზე. ლენდინგი არ იცვლება. თავისით არ ირთვება და არ ითიშება.</p>
+            </div>
+            <button type="button" onClick={() => { setError(""); setNotice(""); setOpen(true); }}
+                className={`h-11 shrink-0 rounded-xl px-5 text-sm font-semibold transition ${enabled ? "border border-border text-text-primary hover:bg-background" : "bg-accent text-white hover:bg-accent-hover"}`}>
+                {enabled ? "გამორთვა" : "ჩართვა"}
+            </button>
+        </div>
+        <ConfirmDialog open={open} title={enabled ? "გამოირთოს საახალწლო დიზაინი?" : "ჩაირთოს საახალწლო დიზაინი?"} confirmLabel={enabled ? "გამორთვა" : "ჩართვა"} busy={busy} error={error}
+            onConfirm={async () => {
+                setBusy(true); setError("");
+                try { setNotice(await send("/api/admin/system/new-year", json({ enabled: !enabled }))); setOpen(false); router.refresh(); }
+                catch (cause) { setError(cause instanceof Error ? cause.message : "ვერ შეინახა."); }
+                finally { setBusy(false); }
+            }} onClose={() => { if (!busy) setOpen(false); }}>
+            {enabled ? "დაშბორდი ჩვეულებრივ დიზაინს დაუბრუნდება." : "ყველა მომხმარებელი დაშბორდზე საახალწლო დიზაინს დაინახავს გვერდის განახლებისთანავე."}
+        </ConfirmDialog>
+    </div>;
+}
+
 const STATE_LABELS: Record<SystemBannerView["state"], { label: string; tone: string }> = {
     active: { label: "ჩანს ახლა", tone: "bg-success/12 text-success" },
     scheduled: { label: "დაგეგმილი", tone: "bg-accent/12 text-accent" },

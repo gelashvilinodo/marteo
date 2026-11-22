@@ -34,6 +34,7 @@ export const AUDIT_ACTIONS: Record<string, { label: string; icon: string }> = {
     "admin-backup-used": { label: "გამოყენებულია სარეზერვო კოდი", icon: "solar:key-linear" },
     "admin-backup-regenerate": { label: "შეიქმნა ახალი სარეზერვო კოდები", icon: "solar:key-linear" },
     "errors-resolve": { label: "შეცდომები მოგვარებულად მოინიშნა", icon: "solar:checklist-minimalistic-linear" },
+    "new-year-theme": { label: "საახალწლო დიზაინი", icon: "solar:snowflake-linear" },
 };
 
 const money = (value: unknown) => `${Number(value).toFixed(2)} ₾`;
@@ -54,6 +55,7 @@ function detail(entry: AuditEntry) {
     if (entry.action === "sms-pack") return `${after?.count} SMS · ნაშთი ${after?.balance}`;
     if (entry.action.startsWith("export-")) return after?.rows !== undefined ? `${after.rows} ჩანაწერი` : "";
     if (entry.action === "banner-create") return typeof after?.message === "string" ? after.message : "";
+    if (entry.action === "new-year-theme") return after?.enabled ? "ჩაირთო" : "გამოირთო";
     if (entry.action === "errors-resolve") return after?.count !== undefined ? `${after.count} შეცდომა` : "";
     if (entry.action === "ai-settings") {
         const text = (value: Plain) => `${value?.disabled ? "გამორთული" : "ჩართული"} · ლიმიტი ${value?.monthlyLimit ?? "პაკეტის მიხედვით"}`;

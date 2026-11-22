@@ -15,7 +15,8 @@ import HomeView from "@/components/dashboard/home/HomeView";
 import { getHomeExpenses } from "@/lib/dashboard/get-home-expenses";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
-import { getNewYearSeason, NEW_YEAR_HERO_COOKIE } from "@/lib/seasonal/new-year";
+import { NEW_YEAR_HERO_COOKIE } from "@/lib/seasonal/new-year";
+import { getCurrentNewYearSeason } from "@/lib/seasonal/new-year-setting";
 import { getYearRecap } from "@/lib/seasonal/get-year-recap";
 import { meetsNeed } from "@/lib/business/permissions";
 import HomeSkeleton from "@/components/dashboard/home/HomeSkeleton";
@@ -36,7 +37,7 @@ async function DashboardContent({
     if (!membership) redirect("/business/onboarding");
 
     // საახალწლო ბარათი: ჩანს, თუ ამ წლისთვის არ დაუხურავთ. ციფრები შეკვეთების უფლებით.
-    const season = getNewYearSeason(new Date(), process.env.MARTEO_NEW_YEAR_THEME);
+    const season = await getCurrentNewYearSeason();
     const heroDismissed = season !== null &&
         (await cookies()).get(NEW_YEAR_HERO_COOKIE)?.value === String(season.year);
     const showHero = season !== null && !heroDismissed;

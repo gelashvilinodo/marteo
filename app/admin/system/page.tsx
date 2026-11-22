@@ -8,7 +8,8 @@ import { ERRORS_PAGE_SIZE, getSystemOverview, type SystemJobView } from "@/lib/a
 import { formatSupportCount, formatSupportDate, formatSupportTime } from "@/lib/support/support-config";
 import AdminPagination from "@/components/admin/AdminPagination";
 import { Panel } from "@/components/admin/AdminDetail";
-import { BannerManager, ResolveAllButton, ResolveErrorButton } from "@/components/admin/SystemActions";
+import { BannerManager, NewYearThemeSwitch, ResolveAllButton, ResolveErrorButton } from "@/components/admin/SystemActions";
+import { isNewYearThemeOn } from "@/lib/seasonal/new-year-setting";
 
 export function generateMetadata() {
     return adminMetadata("სისტემა · ადმინ პანელი");
@@ -32,13 +33,14 @@ export default async function AdminSystemPage({ searchParams }: { searchParams: 
         if (error instanceof AdminAccessError) notFound();
         throw error;
     });
+    const newYearOn = await isNewYearThemeOn();
     const total = view === "open" ? data.counts.open : data.counts.resolved;
 
     return <div className="mx-auto max-w-5xl">
         <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <h1 className="text-2xl font-semibold text-text-primary">სისტემა</h1>
-                <p className="mt-1 text-sm text-text-secondary">შეცდომები, საათობრივი სამუშაოები და ბანერი.</p>
+                <p className="mt-1 text-sm text-text-secondary">შეცდომები, საათობრივი სამუშაოები, ბანერი და საახალწლო დიზაინი.</p>
             </div>
             <div className="flex flex-wrap gap-2">
             <Link href="/admin/emails" prefetch={false} className="flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-medium text-text-primary transition hover:border-accent/40">
@@ -103,6 +105,10 @@ export default async function AdminSystemPage({ searchParams }: { searchParams: 
 
         <div className="mt-4">
             <Panel title="ბანერი დაშბორდზე"><BannerManager banners={data.banners} /></Panel>
+        </div>
+
+        <div className="mt-4">
+            <Panel title="საახალწლო დიზაინი"><NewYearThemeSwitch enabled={newYearOn} /></Panel>
         </div>
     </div>;
 }
