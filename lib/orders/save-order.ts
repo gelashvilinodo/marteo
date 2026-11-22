@@ -22,6 +22,7 @@ import { queueNoticeChannels } from "@/lib/subscription/notices";
 function fail(message: string, status = 400): never {
     throw new OrderValidationError(message, status);
 }
+import { shipDayToDb, tbilisiToday } from "./scheduled-ship";
 
 export async function saveOrder(raw: unknown) {
     const user = await getCurrentUser();
@@ -31,6 +32,10 @@ export async function saveOrder(raw: unknown) {
     }
 
     const data = validateOrder(raw);
+    // ახალი შეკვეთის დაგეგმვა ხვალიდან იწყება: დღევანდელი შეკვეთა ისედაც სიაშია.
+    if (data.scheduledShipDate && data.scheduledShipDate <= tbilisiToday()) {
+        fail("დაგეგმილი გაგზავნის თარიღი ხვალინდელი ან უფრო გვიანდელი უნდა იყოს.", 422);
+    }
     const prisma = createPrismaClient();
 
     try {
@@ -173,6 +178,7 @@ export async function saveOrder(raw: unknown) {
                         shippingAddress:
                             data.shippingAddress || null,
                         notes: data.notes || null,
+                        scheduledShipDate: shipDayToDb(data.scheduledShipDate ?? null),
                         status: data.status,
                         paymentStatus,
                         courierFee: data.courierFee,

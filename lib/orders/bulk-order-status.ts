@@ -10,6 +10,7 @@ import { completeOrder, completionBalance } from "./complete-order";
 import { OrderValidationError } from "./validate-order";
 import { queueShippedSms } from "@/lib/sms/order-sms";
 import { resolveOrdersView } from "./orders-view-filter";
+import { tbilisiToday } from "./scheduled-ship";
 import { createPgReader } from "@/lib/database/pg-reader";
 import { sql } from "@prisma/client-runtime-utils";
 
@@ -88,6 +89,7 @@ export async function bulkOrderStatus(raw: unknown) {
         : {};
     if (body.action !== "ship" && body.action !== "complete") fail("მოქმედება არასწორია.", 422);
     const confirmed = payments(body.payments);
+    const includeScheduled = body.confirmEarlyShip === true;
     let ids = orderIds(body.orderIds);
     // მონიშვნის გარეშე მოქმედება მხოლოდ შეკვეთების გვერდზე გაფილტრულ შეკვეთებს ეხება.
     const view = !ids && typeof body.view === "object" && body.view !== null && !Array.isArray(body.view)
@@ -120,10 +122,13 @@ export async function bulkOrderStatus(raw: unknown) {
                 // დაბრუნების ისტორიის მქონე შეკვეთის სტატუსი მხოლოდ დაბრუნების მოქმედებით იცვლება.
                 const rows = await tx.$queryRaw<{ id: string }[]>`
                     UPDATE "Order" o
-                    SET status = 'SHIPPED', "invoiceVersion" = o."invoiceVersion" + 1, "updatedAt" = now()
+                    SET status = 'SHIPPED', "invoiceVersion" = o."invoiceVersion" + 1, "updatedAt" = now(),
+                        "scheduledShipDate" = NULL, "scheduleRemindedOn" = NULL
                     WHERE o."businessId" = ${businessId}
                         AND o."deletedAt" IS NULL
                         AND o.status = 'PROCESSING'
+                        -- მომავალში დაგეგმილი შეკვეთა მხოლოდ მაშინ იგზავნება, თუ მომხმარებელმა ადრე გაგზავნა დაადასტურა.
+                        AND (${includeScheduled} OR NOT COALESCE(o."scheduledShipDate" > ${tbilisiToday()}::date, false))
                         ${ids ? Prisma.sql`AND o.id = ANY(${ids})` : Prisma.empty}
                         AND NOT EXISTS (
                             SELECT 1 FROM "OrderReturn" r

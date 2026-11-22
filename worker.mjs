@@ -81,6 +81,15 @@ const entry = {
                 if (!response.ok) throw new Error(`Stale order push HTTP ${response.status}`);
                 return (await response.json()).sent;
             }));
+            // დაგეგმილი გაგზავნის შეხსენებები: წინა დღეს, იმ დღეს და დაგვიანებისას დღეში ერთხელ.
+            ctx.waitUntil(runJob(url, 'scheduled-order-reminders', async () => {
+                if (!env.CRON_SECRET) throw new Error('CRON_SECRET is not configured');
+                const response = await entry.fetch(new Request(`${env.APP_URL}/api/cron/scheduled-orders`, {
+                    method: 'POST', headers: {authorization: `Bearer ${env.CRON_SECRET}`},
+                }), env, ctx);
+                if (!response.ok) throw new Error(`Scheduled order reminders HTTP ${response.status}`);
+                return (await response.json()).sent;
+            }));
         }
         // Once a day, at 03:00 UTC: photos in storage that no database row mentions.
         if (new Date(controller.scheduledTime).getUTCHours() === 3) {

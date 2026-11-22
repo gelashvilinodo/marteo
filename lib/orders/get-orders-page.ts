@@ -249,6 +249,9 @@ export async function getOrdersPage(
                 currentPage,
                 totalPages,
                 pageSize: PAGE_SIZE,
+                // ძველი (Prisma) წამკითხველი დაგეგმილ სიას არ იცნობს; გვერდი getOrdersPgPage-ს იყენებს.
+                view: "current" as "current" | "scheduled",
+                scheduledCount: 0,
             };
         },
         {

@@ -29,6 +29,8 @@ export type ValidatedOrder = {
     deliveryZone: "TBILISI" | "REGION" | null;
     shippingAddress: string;
     notes: string;
+    /** "YYYY-MM-DD", null (დაგეგმვა მოხსნილია) ან undefined (რედაქტირებისას ველი არ მოსულა: უცვლელი რჩება). */
+    scheduledShipDate: string | null | undefined;
     status: "PROCESSING" | "SHIPPED" | "COMPLETED" | "CANCELED";
     courierFee: Prisma.Decimal;
     paidAmount: Prisma.Decimal;
@@ -36,6 +38,10 @@ export type ValidatedOrder = {
     bankName: string;
     items: OrderProduct[];
 };
+
+import { addShipDays, isValidShipDay, tbilisiToday } from "./scheduled-ship";
+
+export const MAX_SCHEDULE_DAYS = 366;
 
 function fail(message: string): never {
     throw new OrderValidationError(message);
@@ -119,6 +125,15 @@ function money(
     }
 
     return amount;
+}
+
+function scheduledShipDate(value: unknown, mode: "create" | "edit") {
+    if (value === undefined) return mode === "edit" ? undefined : null;
+    if (value === null || value === "") return null;
+    if (typeof value !== "string" || !isValidShipDay(value)) fail("გაგზავნის თარიღი არასწორია.");
+    // დიაპაზონი (ხვალიდან / დღიდან) save-order-სა და order-mutations-ში მოწმდება, სადაც ძველი მნიშვნელობა ცნობილია.
+    if (value > addShipDays(tbilisiToday(), MAX_SCHEDULE_DAYS)) fail("გაგზავნის თარიღი ერთ წელზე შორს ვერ იქნება.");
+    return value;
 }
 
 export function validateOrder(raw: unknown, mode: "create" | "edit" = "create"): ValidatedOrder {
@@ -290,6 +305,7 @@ export function validateOrder(raw: unknown, mode: "create" | "edit" = "create"):
             "მისამართი",
         ),
         notes: text(data.notes, "კომენტარი"),
+        scheduledShipDate: scheduledShipDate(data.scheduledShipDate, mode),
         status: data.status,
         courierFee,
         paidAmount,

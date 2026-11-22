@@ -21,6 +21,7 @@ const OrderPaymentResolution = dynamic(() => import("./OrderPaymentResolution"),
 
 export { statuses, payments, number, recipient, date } from "./order-labels";
 import { statuses, payments, methods, number, recipient, date } from "./order-labels";
+import { earlyShipQuestion, shipSchedule } from "@/lib/orders/scheduled-ship";
 
 export function Status({
     order,
@@ -161,6 +162,11 @@ export function Status({
             retry.current
         ) return;
 
+        // დაგეგმილ თარიღამდე გაგზავნა/დასრულება: ჯერ დადასტურება.
+        const early = (next === "SHIPPED" || next === "COMPLETED") &&
+            shipSchedule(order.scheduledShipDate, current.status) === "future";
+        if (early && !window.confirm(earlyShipQuestion([order.scheduledShipDate!]))) return;
+
         if (next === "COMPLETED") {
             setCompletionCosts({});
             setFullPaymentReceived(false);
@@ -188,6 +194,7 @@ export function Status({
             expectedVersion: current.version,
             status: next,
             confirmCompleted: false,
+            confirmEarlyShip: early,
             stockReturned,
         });
     }
@@ -465,6 +472,8 @@ export function Status({
                                 expectedVersion: current.version,
                                 status: "COMPLETED",
                                 confirmCompleted: true,
+                                // დადასტურება change()-ში უკვე მოხდა, სანამ ეს ფანჯარა გაიხსნებოდა.
+                                confirmEarlyShip: shipSchedule(order.scheduledShipDate, current.status) === "future",
                                 confirmFullPayment: needsPayment && fullPaymentReceived,
                                 completionPaymentMethod: completionMethod,
                                 completionBankName,

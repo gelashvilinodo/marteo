@@ -17,6 +17,8 @@ type RecordRow = {
     recipientFirstName: string | null; recipientLastName: string | null;
     deliveryZone: "TBILISI" | "REGION" | null;
     shippingAddress: string | null; notes: string | null;
+    /** "YYYY-MM-DD" ან null: დაგეგმილი გაგზავნის დღე. */
+    scheduledShipDate: string | null;
     status: "PROCESSING" | "SHIPPED" | "COMPLETED" | "CANCELED" | "RETURNED";
     paymentStatus: "PAID" | "UNPAID" | "PARTIALLY_PAID" | "COURIER_ONLY_PAID" | "UNKNOWN";
     courierFee: string; stockReturnedAt: Date | null; deleteRequestedAt: Date | null;
@@ -54,6 +56,7 @@ export async function getOrderRecords(
     const rows = await query<RecordRow[]>`
         SELECT o.id, o.number, o."recipientPhone", o."recipientFirstName", o."recipientLastName",
             o."deliveryZone"::text AS "deliveryZone", o."shippingAddress", o.notes, o.status::text AS status,
+            to_char(o."scheduledShipDate", 'YYYY-MM-DD') AS "scheduledShipDate",
             o."paymentStatus"::text AS "paymentStatus", o."courierFee"::text AS "courierFee",
             o."stockReturnedAt", o."deleteRequestedAt", o."fulfillmentCycle", o."createdAt", o."updatedAt",
             o."invoiceVersion", o."lastPrintedInvoiceVersion", o."invoicePrintedAt",

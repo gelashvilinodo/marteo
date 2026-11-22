@@ -32,6 +32,36 @@ import GuidedTour from "@/components/tour/GuidedTour";
 import TourHelpButton from "@/components/tour/TourHelpButton";
 import { useTour } from "@/components/tour/useTour";
 import { ordersTourSteps } from "./orders-tour";
+import { useNewOrder } from "./NewOrderProvider";
+import { useBusinessAccess } from "@/components/dashboard/business/BusinessAccessContext";
+import { formatShipDay, shipSchedule, tbilisiToday, type ShipSchedule } from "@/lib/orders/scheduled-ship";
+
+// დაგეგმილი შეკვეთის რიგი: მარცხენა ფერადი ზოლი და მსუბუქი ფონი, რომ სხვებში გამოირჩეს.
+const scheduleEdge: Record<ShipSchedule, string> = {
+    none: "",
+    future: "shadow-[inset_3px_0_0_var(--color-accent)]",
+    today: "shadow-[inset_3px_0_0_var(--color-accent)]",
+    overdue: "shadow-[inset_3px_0_0_var(--color-danger)]",
+};
+const scheduleTint: Record<"today" | "overdue", string> = { today: "bg-accent/5", overdue: "bg-danger/5" };
+
+function earlyFromSelection(orders: OrderEntry[], today: string) {
+    const days = orders.filter(order => shipSchedule(order.scheduledShipDate, order.status, today) === "future").map(order => order.scheduledShipDate!).sort();
+    return days.length ? { count: days.length, nearest: days[0] } : null;
+}
+
+function ScheduleBadge({ schedule, day }: { schedule: Exclude<ShipSchedule, "none">; day: string }) {
+    const label = schedule === "today" ? "დაგეგმილი · დღეს" : schedule === "overdue" ? `დაგვიანდა · ${formatShipDay(day)}` : `გაგზავნა ${formatShipDay(day)}`;
+    return (
+        <p
+            title={schedule === "overdue" ? `დაგეგმილი იყო ${formatShipDay(day)}-ს` : `დაგეგმილი გაგზავნა: ${formatShipDay(day)}`}
+            className={`mt-1 inline-flex max-w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[10px] font-medium sm:text-[11px] ${schedule === "overdue" ? "bg-danger/10 text-danger" : "bg-accent/10 text-accent"}`}
+        >
+            <Icon icon="solar:calendar-linear" className="h-3 w-3 shrink-0" />
+            <span className="truncate">{label}</span>
+        </p>
+    );
+}
 
 
 
@@ -148,9 +178,18 @@ export default function OrdersView({
     // ღილაკები (ბეჭდვა, ჯგუფური სტატუსი) მხოლოდ ამ ფილტრის შეკვეთებს ეხება — იგივე, რაც სიაშია.
     const view: Record<string, string> = {
         scope: "view", status: data.filter, payment: data.payment, period: data.period,
+        ...(data.view === "scheduled" ? { view: "scheduled" } : {}),
         ...(data.query ? { q: data.query } : {}),
         ...(data.period === "custom" ? { from: data.from, to: data.to } : {}),
     };
+    const today = tbilisiToday();
+    // გადამრთველი მაშინვე სრიალდება; სია მერე იტვირთება. ნავიგაციის მერე ისევ სერვერის მნიშვნელობას ემთხვევა.
+    const [viewChoice, setViewChoice] = useState(data.view);
+    const [viewSource, setViewSource] = useState(data.view);
+    if (viewSource !== data.view) {
+        setViewSource(data.view);
+        setViewChoice(data.view);
+    }
     const allChecked = data.orders.length > 0 && data.orders.every(order => checkedIds.includes(order.id));
     function toggleOrder(id: string) {
         setCheckedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
@@ -181,6 +220,38 @@ export default function OrdersView({
     }, [detailsOpen]);
 
     useEffect(() => () => detailRequest.current?.abort(), []);
+
+    // შეხსენებიდან („თარიღის შეცვლა“) მოსული ბმული: რედაქტირების ფანჯარა იხსნება, სადაც გაგზავნის თარიღი იცვლება.
+    const { openEditOrder } = useNewOrder();
+    const canEditOrders = useBusinessAccess().can("ORDERS", "edit");
+    // openEditOrder ყოველ რენდერზე ახალია: ref-ით, რომ ეფექტი ერთხელ გაეშვას და ჩატვირთვა არ შეწყდეს.
+    const openEditRef = useRef(openEditOrder);
+    useEffect(() => { openEditRef.current = openEditOrder; });
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const orderId = params.get("reschedule");
+        if (!orderId) return;
+        params.delete("reschedule");
+        window.history.replaceState(window.history.state, "", `${basePath}${params.size ? `?${params}` : ""}${window.location.hash}`);
+        if (!canEditOrders) return;
+        // პარამეტრი უკვე წაიშალა, ამიტომ მოთხოვნა არ წყდება ეფექტის გასუფთავებისას
+        // (dev-ში React ეფექტს ორჯერ უშვებს და მეორედ პარამეტრს ვეღარ იპოვიდა).
+        void (async () => {
+            try {
+                const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { cache: "no-store" });
+                const body = await response.json() as { success?: boolean; order?: Parameters<typeof openEditOrder>[0] };
+                if (!mounted.current || !response.ok || !body.success || !body.order?.editable) return;
+                openEditRef.current(body.order);
+            } catch {
+                // შეკვეთა სიაში მაინც ჩანს (ძებნა ნომრით), იქიდანაც შეიძლება რედაქტირება.
+            }
+        })();
+    }, [basePath, canEditOrders]);
 
     // ჯგუფური დასრულებიდან გახსნილი შეკვეთა შეიძლება მიმდინარე გვერდზე არ იყოს.
     async function openOrderById(orderId: string) {
@@ -373,11 +444,12 @@ export default function OrdersView({
         }
     }
 
-    function navigate(filter: OrdersFilter, query: string, page = 1, changes: Partial<{ period: OrdersPeriod; from: string; to: string; sort: OrdersSort; payment: OrdersPaymentFilter }> = {}) {
+    function navigate(filter: OrdersFilter, query: string, page = 1, changes: Partial<{ period: OrdersPeriod; from: string; to: string; sort: OrdersSort; payment: OrdersPaymentFilter; view: OrdersPageData["view"] }> = {}) {
         const params = new URLSearchParams();
+        const next = { period: data.period, from: data.from, to: data.to, sort: data.sort, payment: data.payment, view: data.view, ...changes };
+        if (next.view === "scheduled") params.set("view", "scheduled");
         if (filter !== "all") params.set("status", filter);
         if (query.trim()) params.set("q", query.trim());
-        const next = { period: data.period, from: data.from, to: data.to, sort: data.sort, payment: data.payment, ...changes };
         if (next.period !== "week") params.set("period", next.period);
         if (next.period === "custom") { params.set("from", next.from); params.set("to", next.to); }
         if (next.sort !== "date-desc") params.set("sort", next.sort);
@@ -442,10 +514,10 @@ export default function OrdersView({
                         key={card.id}
                         type="button"
                         disabled={pending}
-                        aria-pressed={data.filter === card.id}
+                        aria-pressed={data.view === "current" && data.filter === card.id}
                         onClick={() =>
                             startTransition(() =>
-                                navigate(card.id, data.query),
+                                navigate(card.id, data.query, 1, { view: "current" }),
                             )
                         }
                         className={[
@@ -454,7 +526,7 @@ export default function OrdersView({
                             card.id === "all"
                                 ? "col-span-2 lg:col-span-1"
                                 : "",
-                            data.filter === card.id
+                            data.view === "current" && data.filter === card.id
                                 ? card.selected
                                 : "border-border bg-surface hover:bg-background",
                         ].join(" ")}
@@ -502,11 +574,44 @@ export default function OrdersView({
                 ))}
             </div>
             <section id="orders-list" data-tour="orders-list" aria-busy={pending} className="mt-6 min-w-0 scroll-mt-20 rounded-2xl border border-border bg-surface">
-                <div className="flex items-center gap-2 p-4">
+                <div className="flex flex-wrap items-center gap-2 p-4">
                     <Icon icon="solar:clipboard-list-linear" className="h-5 w-5 text-accent" />
                     <h2 className="font-semibold text-text-primary">შეკვეთების სია</h2>
                     <span className="text-sm text-text-secondary">{data.totalOrders} შეკვეთა</span>
                     {pending && <Icon icon="solar:refresh-linear" className="h-4 w-4 animate-spin text-accent" aria-label="იტვირთება" />}
+                    {/* მომავალში დაგეგმილი შეკვეთები ცალკე სიაშია, რომ სხვებთან ერთად შემთხვევით არ გაიგზავნოს.
+                        გადამრთველი მხოლოდ მაშინ ჩანს, როცა დაგეგმილი შეკვეთა არსებობს (ან უკვე ამ სიაში ვართ).
+                        ლურჯი ფონი ერთი ბლოკია და არჩეულზე გადასრიალდება, როგორც გეგმების თვიური/წლიური გადამრთველი. */}
+                    {(data.scheduledCount > 0 || data.view === "scheduled") && (
+                        <div role="radiogroup" aria-label="რომელი შეკვეთები ჩანს" data-tour="orders-schedule-switch" className="relative grid w-full grid-cols-2 rounded-xl border border-border bg-background p-0.5 text-sm sm:ml-auto sm:w-auto">
+                            <span aria-hidden="true" className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-[10px] bg-accent shadow-md shadow-accent/25 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${viewChoice === "scheduled" ? "translate-x-full" : "translate-x-0"}`} />
+                            {(["current", "scheduled"] as const).map(value => {
+                                const active = viewChoice === value;
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={active}
+                                        disabled={pending}
+                                        onClick={() => {
+                                            if (viewChoice === value) return;
+                                            setViewChoice(value);
+                                            setCheckedIds([]);
+                                            startTransition(() => navigate("all", "", 1, { view: value, sort: "date-desc", payment: "all" }));
+                                        }}
+                                        className={`relative z-10 inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 font-semibold transition-colors duration-300 motion-reduce:transition-none sm:px-4 ${active ? "text-white" : "text-text-secondary hover:text-text-primary"}`}
+                                    >
+                                        {value === "scheduled" && <Icon icon="solar:calendar-linear" className="h-4 w-4 shrink-0" />}
+                                        {value === "current" ? "მიმდინარე" : "დაგეგმილი"}
+                                        {value === "scheduled" && data.scheduledCount > 0 && (
+                                            <span className={`rounded-full px-1.5 text-xs font-semibold tabular-nums transition-colors duration-300 motion-reduce:transition-none ${active ? "bg-white/20 text-white" : "bg-accent/15 text-accent"}`}>{data.scheduledCount}</span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
                 {(data.orders.length > 0 ||
                     Boolean(data.query) ||
@@ -518,13 +623,13 @@ export default function OrdersView({
                                 <form key={`${data.query}-${data.filter}-${data.payment}-${data.sort}`} className="grid min-w-0 grid-cols-1 gap-3 border-t border-border p-3 sm:grid-cols-2 xl:grid-cols-4 sm:p-4" onSubmit={event => {
                                     event.preventDefault();
                                     const values = new FormData(event.currentTarget);
-                                    startTransition(() => navigate(String(values.get("status")) as OrdersFilter, search.current?.value || "", 1, {
-                                        sort: String(values.get("sort")) as OrdersSort,
+                                    startTransition(() => navigate(String(values.get("status") ?? "all") as OrdersFilter, search.current?.value || "", 1, {
+                                        sort: String(values.get("sort") ?? data.sort) as OrdersSort,
                                         payment: String(values.get("payment")) as OrdersPaymentFilter,
                                     }));
                                 }}>
                                     <label className="block min-w-0"><span className="mb-1.5 block text-sm text-text-secondary">ძებნა</span><input ref={search} name="q" defaultValue={data.query} placeholder="ნომერი, მიმღები ან პროდუქტი" className={inputClass} /></label>
-                                    <label className="block min-w-0"><span className="mb-1.5 block text-sm text-text-secondary">შეკვეთის სტატუსი</span><select name="status" defaultValue={data.filter} className={inputClass}><option value="all">ყველა</option><option value="processing">მუშავდება</option><option value="shipped">გაგზავნილი</option><option value="completed">დასრულებული</option><option value="canceled">გაუქმებული</option><option value="returned">დაბრუნებული</option></select></label>
+                                    {data.view === "current" && <label className="block min-w-0"><span className="mb-1.5 block text-sm text-text-secondary">შეკვეთის სტატუსი</span><select name="status" defaultValue={data.filter} className={inputClass}><option value="all">ყველა</option><option value="processing">მუშავდება</option><option value="shipped">გაგზავნილი</option><option value="completed">დასრულებული</option><option value="canceled">გაუქმებული</option><option value="returned">დაბრუნებული</option></select></label>}
                                     <label className="block min-w-0">
                                         <span className="mb-1.5 block text-sm text-text-secondary">
                                             გადახდის სტატუსი
@@ -542,7 +647,7 @@ export default function OrdersView({
                                             <option value="UNKNOWN">დაუზუსტებელი</option>
                                         </select>
                                     </label>
-                                    <label className="block min-w-0"><span className="mb-1.5 block text-sm text-text-secondary">დალაგება</span><select name="sort" defaultValue={data.sort} className={inputClass}><option value="date-desc">ჯერ ახალი</option><option value="date-asc">ჯერ ძველი</option><option value="number-desc">ნომერი: კლებადობით</option><option value="number-asc">ნომერი: ზრდადობით</option><option value="recipient-asc">მიმღები: ა → ჰ</option><option value="recipient-desc">მიმღები: ჰ → ა</option></select></label>
+                                    {data.view === "current" && <label className="block min-w-0"><span className="mb-1.5 block text-sm text-text-secondary">დალაგება</span><select name="sort" defaultValue={data.sort} className={inputClass}><option value="date-desc">ჯერ ახალი</option><option value="date-asc">ჯერ ძველი</option><option value="number-desc">ნომერი: კლებადობით</option><option value="number-asc">ნომერი: ზრდადობით</option><option value="recipient-asc">მიმღები: ა → ჰ</option><option value="recipient-desc">მიმღები: ჰ → ა</option></select></label>}
                                     <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row xl:col-span-4">
                                         <button disabled={pending} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-white"><Icon icon="solar:magnifer-linear" className="h-5 w-5" />ჩვენება</button>
                                         <button type="button" disabled={pending} onClick={() => startTransition(() => navigate("all", "", 1, { payment: "all", sort: "date-desc" }))} className="h-11 rounded-xl border border-border px-4 text-sm text-text-secondary">გასუფთავება</button>
@@ -618,6 +723,9 @@ export default function OrdersView({
                                     processing={data.queueCounts.processing}
                                     shipped={data.queueCounts.shipped}
                                     view={view}
+                                    earlyShip={data.view === "scheduled" && data.queueCounts.processing > 0
+                                        ? { count: data.queueCounts.processing, nearest: data.orders.find(order => order.scheduledShipDate)?.scheduledShipDate ?? today }
+                                        : null}
                                     onOpenOrder={orderId => void openOrderById(orderId)}
                                 />
                             </>
@@ -655,6 +763,7 @@ export default function OrdersView({
                                         canShip: checkedOrders.length > 0 && checkedOrders.every(order => order.status === "PROCESSING"),
                                         canComplete: checkedOrders.length > 0 && checkedOrders.every(order => order.status === "SHIPPED"),
                                     }}
+                                    earlyShip={earlyFromSelection(checkedOrders, today)}
                                     onOpenOrder={orderId => void openOrderById(orderId)}
                                 />
 
@@ -700,7 +809,7 @@ export default function OrdersView({
                 </div>
                 {pending ? (
                     <OrdersListSkeleton selectionMode={selectionMode} />
-                ) : data.orders.length === 0 ? <div className="flex flex-col items-center gap-3 px-4 py-12 text-text-secondary"><Icon icon="solar:clipboard-list-linear" className="h-10 w-10" /><p>{data.counts.all === 0 ? "ამ პერიოდში შეკვეთები არ არის" : "შეკვეთა ვერ მოიძებნა"}</p></div> :
+                ) : data.orders.length === 0 ? <div className="flex flex-col items-center gap-3 px-4 py-12 text-text-secondary"><Icon icon="solar:clipboard-list-linear" className="h-10 w-10" /><p>{data.view === "scheduled" ? (data.query || data.payment !== "all" ? "შეკვეთა ვერ მოიძებნა" : "დაგეგმილი შეკვეთები არ არის") : data.counts.all === 0 ? "ამ პერიოდში შეკვეთები არ არის" : "შეკვეთა ვერ მოიძებნა"}</p></div> :
                     <table className="w-full table-fixed border-collapse text-left">
                         <thead className="sticky top-16 z-20 bg-background text-xs text-text-secondary sm:text-sm">
                             <tr>
@@ -765,6 +874,7 @@ export default function OrdersView({
                                     item => Boolean(item.imageUrl),
                                 )?.imageUrl;
 
+                                const schedule = shipSchedule(order.scheduledShipDate, order.status, today);
                                 const hasExtraInfo =
                                     order.hasNotes ||
                                     order.printState !== "PRINTED" ||
@@ -783,11 +893,13 @@ export default function OrdersView({
                                             ? "bg-accent/10"
                                             : order.pendingReturnQuantity > 0
                                                 ? "bg-warning/10"
-                                                : ""
+                                                : schedule === "today" || schedule === "overdue"
+                                                    ? scheduleTint[schedule]
+                                                    : ""
                                             }`}
                                     >
                                         {selectionMode && (
-                                            <td className="px-2 py-2 align-middle">
+                                            <td className={`px-2 py-2 align-middle ${scheduleEdge[schedule]}`}>
                                                 <input
                                                     type="checkbox"
                                                     checked={checkedIds.includes(order.id)}
@@ -800,7 +912,7 @@ export default function OrdersView({
                                             </td>
                                         )}
 
-                                        <td className="px-2 py-2 align-middle sm:px-3">
+                                        <td className={`px-2 py-2 align-middle sm:px-3 ${!selectionMode ? scheduleEdge[schedule] : ""}`}>
                                             <div className="flex min-w-0 items-center gap-2">
                                                 <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background sm:h-10 sm:w-10">
                                                     {image ? (
@@ -829,9 +941,13 @@ export default function OrdersView({
                                                         {recipient(order)}
                                                     </p>
 
-                                                    <p className="mt-1 hidden truncate text-[11px] text-text-secondary sm:block">
-                                                        {date(order.createdAt)}
-                                                    </p>
+                                                    {schedule === "none" ? (
+                                                        <p className="mt-1 hidden truncate text-[11px] text-text-secondary sm:block">
+                                                            {date(order.createdAt)}
+                                                        </p>
+                                                    ) : (
+                                                        <ScheduleBadge schedule={schedule} day={order.scheduledShipDate!} />
+                                                    )}
                                                 </div>
                                             </div>
                                         </td>

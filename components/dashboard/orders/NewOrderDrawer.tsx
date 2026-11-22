@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { useNewOrder } from "./NewOrderProvider";
+import { addShipDays, tbilisiToday } from "@/lib/orders/scheduled-ship";
 import OrderProductEditor from "./OrderProductEditor";
 import OrderInventoryPicker from "./OrderInventoryPicker";
 import { usePlan } from "@/components/dashboard/plan/PlanContext";
@@ -31,6 +32,56 @@ import {
 const input = "h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-background px-3 text-[16px] text-text-primary outline-none placeholder:text-text-secondary focus:border-accent lg:h-10 lg:text-sm";
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
     return <label className="block min-w-0"><span className="mb-1 block text-xs text-text-secondary">{label}</span>{children}</label>;
+}
+// დაგეგმილი გაგზავნა: ჩვეულებრივ გამორთულია. ჩართვისას ხვალინდელი დღე ივსება.
+function ScheduledShipField({ id, value, initial, editing, onChange }: {
+    id: string; value: string; initial: string | null; editing: boolean; onChange: (value: string) => void;
+}) {
+    const today = tbilisiToday();
+    // ახალ შეკვეთაზე ხვალიდან; რედაქტირებისას დღიდანაც შეიძლება (გადავადებული შეკვეთის ახალი თარიღი).
+    const min = editing ? today : addShipDays(today, 1);
+    const on = Boolean(value);
+    return (
+        <div className="mt-1">
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium text-accent">
+                <input
+                    type="checkbox"
+                    role="switch"
+                    checked={on}
+                    onChange={event => onChange(event.target.checked ? (initial && initial >= min ? initial : addShipDays(today, 1)) : "")}
+                    // გლობალური სტილი checkbox-ს ზომას აძლევს: sr-only მარტო არ კმარა, ადგილი არ უნდა დაიკავოს.
+                    style={{ position: "absolute", width: 1, height: 1, opacity: 0, margin: 0 }}
+                    className="peer"
+                />
+                <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 ${on ? "bg-accent" : "bg-border"}`}>
+                    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left] motion-reduce:transition-none ${on ? "left-[18px]" : "left-0.5"}`} />
+                </span>
+                <Icon icon="solar:calendar-linear" className="h-5 w-5" />
+                დაგეგმილი გაგზავნა
+            </label>
+            {on && (
+                <div className="flex flex-wrap items-end gap-3 pt-2">
+                    <label htmlFor={id} className="block min-w-0">
+                        <span className="mb-1 block text-xs text-text-secondary">გაგზავნის თარიღი</span>
+                        <input
+                            id={id}
+                            type="date"
+                            required
+                            value={value}
+                            min={value && value < min ? value : min}
+                            onChange={event => onChange(event.target.value)}
+                            className={`${input} w-44`}
+                        />
+                    </label>
+                    <p className="pb-2.5 text-xs text-text-secondary lg:pb-2">
+                        {value < today
+                            ? "თარიღი გასულია: აირჩიეთ ახალი ან გამორთეთ დაგეგმვა."
+                            : "ამ დღემდე შეკვეთა „დაგეგმილის“ სიაში იქნება. წინა დღეს და იმ დღეს შეხსენება მოვა."}
+                    </p>
+                </div>
+            )}
+        </div>
+    );
 }
 type PendingOrderSave =
     | {
@@ -611,6 +662,15 @@ export default function NewOrderDrawer() {
                                 </div>
                             </div>
                         </div>
+                        {(!editingOrder || editingOrder.status === "PROCESSING") && (
+                            <ScheduledShipField
+                                id={`${formId}-ship-date`}
+                                value={draft.scheduledShipDate}
+                                initial={editingOrder?.scheduledShipDate ?? null}
+                                editing={Boolean(editingOrder)}
+                                onChange={scheduledShipDate => patch({ scheduledShipDate })}
+                            />
+                        )}
                     </section>
                     <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:flex-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:gap-4">
                         <section className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-border bg-surface lg:self-stretch">

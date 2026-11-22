@@ -7,6 +7,7 @@ import { createPrismaClient } from "@/lib/prisma";
 import { OrderValidationError } from "./validate-order";
 import { orderPayableTotal } from "./order-payable-total";
 import { findActiveMembership } from "@/lib/auth/active-business";
+import { shipDayFromDb } from "./scheduled-ship";
 export async function getOrder(orderId: string) {
     const user = await getCurrentUser();
     if (!user) throw new OrderValidationError("გაიარეთ ავტორიზაცია.", 401);
@@ -161,6 +162,7 @@ export async function getOrder(orderId: string) {
             ).toFixed(2),
             canExchange,
             notes: order.notes ?? "",
+            scheduledShipDate: shipDayFromDb(order.scheduledShipDate),
             id: order.id,
             number: order.number,
             expectedVersion: order.invoiceVersion,

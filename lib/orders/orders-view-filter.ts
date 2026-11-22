@@ -2,6 +2,7 @@ import "server-only";
 import { sql, join, type Sql } from "@prisma/client-runtime-utils";
 import type { OrdersFilter, OrdersPaymentFilter } from "./get-orders-page";
 import { resolveBusinessPeriod } from "./business-period";
+import { tbilisiToday } from "./scheduled-ship";
 
 type Reader = {
     $queryRaw<T = unknown>(query: TemplateStringsArray, ...values: unknown[]): PromiseLike<T>;
@@ -23,9 +24,15 @@ export async function resolveOrdersView(
     const payment: OrdersPaymentFilter = PAYMENTS.includes(text("payment") as OrdersPaymentFilter) ? text("payment") as OrdersPaymentFilter : "all";
     const range = await resolveBusinessPeriod(reader, businessId, text("period"), text("from"), text("to"));
     const query = text("q");
+    const view: OrdersScheduleView = text("view") === "scheduled" ? "scheduled" : "current";
     const base = sql`o."businessId" = ${businessId} AND o."deletedAt" IS NULL AND o."createdAt" >= ${range.start} AND o."createdAt" < ${range.end}`;
-    const clauses = [base];
-    if (filter !== "all") clauses.push(sql`o.status = ${ORDER_STATUS_BY_FILTER[filter]}`);
+    const future = futureScheduledSql();
+    // „დაგეგმილი“: მხოლოდ მომავალში გასაგზავნი შეკვეთები, პერიოდისა და სტატუსის ფილტრის გარეშე (თარიღით დალაგებული).
+    // „მიმდინარე“: ჩვეულებრივი სია, საიდანაც მომავალში დაგეგმილი შეკვეთები ამოღებულია, რომ შემთხვევით არ გაიგზავნოს.
+    const clauses = view === "scheduled"
+        ? [sql`o."businessId" = ${businessId} AND o."deletedAt" IS NULL`, future]
+        : [base, sql`NOT ${future}`];
+    if (filter !== "all" && view === "current") clauses.push(sql`o.status = ${ORDER_STATUS_BY_FILTER[filter]}`);
     if (payment !== "all") clauses.push(sql`o."paymentStatus" = ${payment}`);
     if (query) {
         // Preserve Prisma contains semantics, including LIKE wildcards.
@@ -42,7 +49,22 @@ export async function resolveOrdersView(
         clauses.push(sql`(${join(search, " OR ")})`);
     }
     const where: Sql = join(clauses, " AND ");
-    return { filter, payment, query, range, base, where };
+    return { filter: view === "scheduled" ? "all" as const : filter, payment, query, range, base, where, view };
+}
+
+export type OrdersScheduleView = "current" | "scheduled";
+
+/** „მუშავდება“ შეკვეთა, რომლის გაგზავნის დღე ჯერ არ დამდგარა (თბილისის დროით). NULL თარიღი = false. */
+export function futureScheduledSql(today = tbilisiToday()) {
+    return sql`(o.status = 'PROCESSING' AND COALESCE(o."scheduledShipDate" > ${today}::date, false))`;
+}
+
+/** გადამრთველის ციფრი: ბიზნესის ყველა მომავალში დაგეგმილი შეკვეთა, ფილტრების გარეშე. */
+export async function countFutureScheduled(reader: { $queryRaw<T = unknown>(query: Sql): PromiseLike<T> }, businessId: string) {
+    const [row] = await reader.$queryRaw<Array<{ count: string }>>(sql`
+        SELECT COUNT(*)::text AS count FROM "Order" o WHERE o."businessId" = ${businessId} AND o."deletedAt" IS NULL AND ${futureScheduledSql()}
+    `);
+    return Number(row?.count ?? 0);
 }
 
 // დასაბეჭდი ინვოისები: იმპორტირებული ისტორიული, გაუქმებული და წაშლის მოთხოვნის მქონე შეკვეთები რიგში არ შედის.

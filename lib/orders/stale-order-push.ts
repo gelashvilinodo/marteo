@@ -4,6 +4,7 @@ import type { createPrismaClient } from "@/lib/prisma";
 import { hasBusinessAccess } from "@/lib/business/permissions";
 import { sendPushToUsers } from "@/lib/push/web-push";
 import { planStateFrom } from "@/lib/subscription/plan-state";
+import { shipDayToDb, tbilisiToday } from "./scheduled-ship";
 
 type Client = ReturnType<typeof createPrismaClient>;
 
@@ -20,10 +21,13 @@ type Claimed = { id: string; businessId: string; number: number | null; status: 
  */
 export async function deliverStaleOrderPushes(prisma: Client, now = new Date()) {
     const cutoff = new Date(now.getTime() - STALE_ORDER_DAYS * 86_400_000);
+    // დაგეგმილ შეკვეთაზე 7 დღე გაგზავნის თარიღიდან ითვლება, არა შექმნიდან.
+    const cutoffDay = shipDayToDb(tbilisiToday(cutoff))!;
     const candidates = await prisma.$queryRaw<{ businessId: string }[]>`
         SELECT DISTINCT "businessId" FROM "Order"
         WHERE "staleNotifiedAt" IS NULL AND "deletedAt" IS NULL AND "deleteRequestedAt" IS NULL AND NOT "imported"
             AND status IN ('PROCESSING', 'SHIPPED') AND "createdAt" <= ${cutoff}
+            AND ("scheduledShipDate" IS NULL OR "scheduledShipDate" <= ${cutoffDay}::date)
     `;
     if (!candidates.length) return 0;
 
@@ -53,6 +57,7 @@ export async function deliverStaleOrderPushes(prisma: Client, now = new Date()) 
                     WHERE "businessId" = ${business.id} AND "staleNotifiedAt" IS NULL AND "deletedAt" IS NULL
                         AND "deleteRequestedAt" IS NULL AND NOT "imported"
                         AND status IN ('PROCESSING', 'SHIPPED') AND "createdAt" <= ${cutoff}
+            AND ("scheduledShipDate" IS NULL OR "scheduledShipDate" <= ${cutoffDay}::date)
                     FOR UPDATE SKIP LOCKED
                 )
                 RETURNING id, "businessId", number, status::text AS status

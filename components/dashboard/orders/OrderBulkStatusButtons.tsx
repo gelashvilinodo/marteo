@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { refreshOrdersAfterMutation } from "@/lib/orders/refresh-orders-client";
 import type { BulkCompleteResult } from "@/lib/orders/bulk-order-status";
+import { formatShipDayLong } from "@/lib/orders/scheduled-ship";
 
 type Method = "CASH" | "BANK_TRANSFER" | "CARD" | "COURIER";
 type PaymentRow = BulkCompleteResult["needsPayment"][number];
@@ -29,6 +30,7 @@ export default function OrderBulkStatusButtons({
     shipped,
     selection,
     view,
+    earlyShip,
     onOpenOrder,
 }: {
     processing: number;
@@ -38,6 +40,8 @@ export default function OrderBulkStatusButtons({
     // მონიშვნის რეჟიმში ღილაკები მხოლოდ მონიშნულ შეკვეთებზე მოქმედებს და ყოველთვის ჩანს;
     // აქტიურია მხოლოდ მაშინ, როცა ყველა მონიშნულს შესაბამისი სტატუსი აქვს.
     selection?: { ids: string[]; canShip: boolean; canComplete: boolean };
+    // გასაგზავნებში მომავალში დაგეგმილი შეკვეთებიც არის: გაგზავნამდე ცალკე კითხვა.
+    earlyShip?: { count: number; nearest: string } | null;
     onOpenOrder: (orderId: string) => void;
 }) {
     const router = useRouter();
@@ -79,9 +83,12 @@ export default function OrderBulkStatusButtons({
     async function ship() {
         const count = selection ? selection.ids.length : processing;
         if (busy || !window.confirm(`„მუშავდება“ სტატუსის ${count} ${selection ? "მონიშნული " : ""}შეკვეთა გადავიდეს „გაგზავნილზე“?`)) return;
+        if (earlyShip && !window.confirm(earlyShip.count === 1
+            ? `ეს შეკვეთა ${formatShipDayLong(earlyShip.nearest)} არის დაგეგმილი. ნამდვილად გინდათ მისი დღეს გაგზავნა?`
+            : `${earlyShip.count} შეკვეთა მოგვიანებით არის დაგეგმილი (უახლოესი ${formatShipDayLong(earlyShip.nearest)}). ნამდვილად გინდათ მათი დღეს გაგზავნა?`)) return;
         setBusy("ship"); setError(""); setNotice("");
         try {
-            const result = await send({ action: "ship", ...scope });
+            const result = await send({ action: "ship", ...scope, confirmEarlyShip: Boolean(earlyShip) });
             setNotice(`გაგზავნილზე გადავიდა ${result.shipped ?? 0} შეკვეთა.`);
             refreshOrdersAfterMutation(() => router.refresh());
         } catch (cause: unknown) {

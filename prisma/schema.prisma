@@ -552,6 +552,10 @@ model Order {
   invoicePrintedAt          DateTime?
   /// 7+ დღის დაუსრულებელ შეკვეთაზე პუში ერთხელ იგზავნება: გაგზავნისას ივსება.
   staleNotifiedAt           DateTime?
+  /// დაგეგმილი გაგზავნის დღე (მხოლოდ თარიღი, თბილისის დროით). ცარიელი = ჩვეულებრივი შეკვეთა.
+  scheduledShipDate         DateTime?     @db.Date
+  /// ბოლოს რომელ დღეს მოვიდა შეხსენება ამ დაგეგმილ შეკვეთაზე: ერთ დღეში მეორედ აღარ მოდის.
+  scheduleRemindedOn        DateTime?     @db.Date
   businessId                String
   customerId                String?
   recipientPhone            String
@@ -582,6 +586,7 @@ model Order {
   @@index([paymentStatus])
   @@index([createdAt])
   @@index([businessId, deletedAt, createdAt])
+  @@index([businessId, scheduledShipDate])
 }
 
 model OrderItem {
@@ -1780,6 +1785,8 @@ enum NotificationKind {
   PLAN_CHANGED
   LIMIT_WARNING
   SMS_LOW
+  /// დაგეგმილი გაგზავნის შეხსენება (წინა დღეს, იმ დღეს და დაგვიანებისას).
+  ORDER_SCHEDULE
 }
 
 enum NotificationPlanAudience {

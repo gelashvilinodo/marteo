@@ -24,6 +24,7 @@ import {
 import { findActiveMembership } from "@/lib/auth/active-business";
 import { readUsagePeriod, requireFeature } from "@/lib/subscription/limits";
 import { queueShippedSms } from "@/lib/sms/order-sms";
+import { earlyShipQuestion, shipDayFromDb, shipDayToDb, shipSchedule, tbilisiToday } from "./scheduled-ship";
 
 export type MutationKind =
     | "edit"
@@ -128,6 +129,11 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
                     fail("ამ შეკვეთაზე გამოიყენეთ გადაცვლის შესაბამისი მოქმედება.", 409);
                 }
                 const data = validateOrder({ ...object(body.order), clientRequestId: requestId, status: order.status }, "edit");
+                const scheduleChanged = data.scheduledShipDate !== undefined && data.scheduledShipDate !== shipDayFromDb(order.scheduledShipDate);
+                if (scheduleChanged && data.scheduledShipDate) {
+                    if (order.status !== "PROCESSING") fail("გაგზავნის თარიღი მხოლოდ „მუშავდება“ სტატუსის შეკვეთაზე ინიშნება.", 422);
+                    if (data.scheduledShipDate < tbilisiToday()) fail("გაგზავნის თარიღი წარსულში ვერ იქნება.", 422);
+                }
                 // გეგმაში მარაგი ან ფოტო თუ არ შედის, ძველი პროდუქტები რჩება, ახლის დამატება კი არ შეიძლება.
                 const plan = (await readUsagePeriod(tx, businessId)).plan;
                 const isNew = (item: { orderItemId?: string }) => !item.orderItemId || !order.items.some(existing => existing.id === item.orderItemId);
@@ -325,6 +331,8 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
                         deliveryZone: data.deliveryZone,
                         shippingAddress: data.shippingAddress || null,
                         notes: data.notes || null,
+                        // თარიღის შეცვლისას შეხსენების ნიშანი ნულდება, რომ ახალ თარიღზე ისევ მოვიდეს.
+                        ...(scheduleChanged ? { scheduledShipDate: shipDayToDb(data.scheduledShipDate ?? null), scheduleRemindedOn: null } : {}),
                         courierFee: data.courierFee,
                         paymentStatus:
                             order.paymentStatus === "UNKNOWN"
@@ -341,6 +349,10 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
             } else if (kind === "status") {
                 const next = state(body.status);
                 assertTransition(order.status, next, body.confirmCompleted);
+                if ((next === "SHIPPED" || next === "COMPLETED") && body.confirmEarlyShip !== true &&
+                    shipSchedule(shipDayFromDb(order.scheduledShipDate), order.status) === "future") {
+                    fail(earlyShipQuestion([shipDayFromDb(order.scheduledShipDate)!]), 409);
+                }
                 if (next !== order.status) {
                     if (next === "COMPLETED") {
                         await completeOrder(tx, businessId, order, body);
@@ -370,6 +382,10 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
                                 "RETURN",
                             );
                         }
+                    }
+                    // შეკვეთამ „მუშავდება“ დატოვა: დაგეგმვა აღარ მოქმედებს (შეხსენებაც აღარ მოვა).
+                    if (order.scheduledShipDate && next !== "PROCESSING") {
+                        await tx.order.update({ where: { id: orderId }, data: { scheduledShipDate: null, scheduleRemindedOn: null } });
                     }
                     changed = true;
                 }

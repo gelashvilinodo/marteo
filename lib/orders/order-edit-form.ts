@@ -16,6 +16,7 @@ export function orderEditDraft(order: Order): OrderFormDraft {
         deliveryZone: order.deliveryZone,
         shippingAddress: order.shippingAddress,
         notes: order.notes,
+        scheduledShipDate: order.scheduledShipDate ?? "",
         courierFee: order.courierFee,
         paidAmount: order.paidAmount,
         paymentMethod: order.paymentMethod,
