@@ -13,7 +13,9 @@ const CONNECTION_CODES = new Set([
     "58000", "08000", "08001", "08003", "08004", "08006", "57P01", "57P02", "57P03",
     "ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EPIPE", "ENOTCONN",
 ]);
-const CONNECTION_MESSAGE = /Connection terminated|Connection ended unexpectedly|timeout exceeded when trying to connect|Client has encountered a connection error|Code: `(58000|08\d{3}|57P0[123])`/i;
+// Workers-ის სოკეტის შეცდომები ("Network connection lost", Hyperdrive-ის "Egress connection severed") და
+// query_timeout-ით შეწყვეტილი მოთხოვნა ("Query read timeout") ასევე გაწყვეტილ კავშირს ნიშნავს.
+const CONNECTION_MESSAGE = /Connection terminated|Connection ended unexpectedly|timeout exceeded when trying to connect|Client has encountered a connection error|Network connection lost|connection severed|Query read timeout|Code: `(58000|08\d{3}|57P0[123])`/i;
 
 export function isConnectionError(error: unknown, depth = 0): boolean {
     if (!error || typeof error !== "object" || depth > 4) return false;
