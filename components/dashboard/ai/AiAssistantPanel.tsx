@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -14,6 +13,8 @@ import AiHistoryList from "./AiHistoryList";
 import AiConversationLoader from "./AiConversationLoader";
 import { useKeyboardViewport } from "@/components/support/useKeyboardViewport";
 import AiQuotaRing from "./AiQuotaRing";
+import MarteoAiLogo from "./MarteoAiLogo";
+import { useAiLogoCues } from "./useAiLogoCues";
 import { usePlan } from "@/components/dashboard/plan/PlanContext";
 import PlanCrown from "@/components/dashboard/plan/PlanCrown";
 
@@ -167,6 +168,13 @@ export default function AiAssistantPanel({ userName }: { userName: string }) {
         close: closePanel, newChat, showList, openConversation, deleteConversation,
         view, history, title: chatTitle, conversationId, loadingConversation, historyError,
     } = useAiAssistant();
+    // Bumped every time the panel opens so the logo remounts and replays its animation.
+    const [logoRun, setLogoRun] = useState(0);
+    const [wasOpen, setWasOpen] = useState(open);
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        if (open) setLogoRun((n) => n + 1);
+    }
     const mode = useBusinessMode();
     const manufacturing = hasBusinessFeature(mode, "manufacturing");
     const [file, setFile] = useState<File | null>(null);
@@ -183,6 +191,8 @@ export default function AiAssistantPanel({ userName }: { userName: string }) {
     const navigateTimer = useRef<number | undefined>(undefined);
     const keyboard = useKeyboardViewport();
     const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP_QUERY).matches, () => true);
+    // On phones the header button carries the collapsed logo, so this one only moves while it is on screen.
+    const logoCues = useAiLogoCues(desktop || open);
 
     // გახსნისას, ახალ ჩათზე და ისტორიიდან ჩათის ჩატვირთვისას კურსორი ველშია.
     // ტელეფონზე ავტომატური ფოკუსი კლავიატურას გახსნიდა — მხოლოდ დესკტოპზე.
@@ -375,7 +385,7 @@ export default function AiAssistantPanel({ userName }: { userName: string }) {
                 {messages.length === 0 ? (
                     <div className="flex min-h-full flex-col justify-end">
                         <div className="mb-5">
-                            <Image src="/images/marteoAI.svg" alt="" width={40} height={40} className="mb-3 h-10 w-10 rounded-xl ring-1 ring-border" />
+                            <MarteoAiLogo key={logoRun} followPointer={desktop} className="mb-3 h-10 w-10 rounded-xl ring-1 ring-border" />
                             <p className="text-lg font-semibold text-text-primary">
                                 გამარჯობა{userName ? `, ${userName}` : ""}!
                             </p>
@@ -613,7 +623,7 @@ export default function AiAssistantPanel({ userName }: { userName: string }) {
 
     const title = (
         <>
-            <Image src="/images/marteoAI.svg" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-md" />
+            <MarteoAiLogo key={logoRun} cue={logoCues.cue} thinking={logoCues.thinking} followPointer={desktop} className="h-[22px] w-[22px] shrink-0 rounded-md" />
             <span className="flex min-w-0 flex-col leading-tight">
                 <span className="truncate text-sm font-semibold text-white">მართეო AI</span>
                 {open && (view === "list" || chatTitle) && (

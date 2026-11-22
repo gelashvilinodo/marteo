@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react";
 import type { AiPurchaseDraft } from "@/lib/ai/purchase-draft-types";
 import { refreshPurchasesAfterMutation } from "@/lib/purchases/refresh-purchases-client";
 import { useAiAssistant, type AiMessage } from "./AiAssistantProvider";
+import { celebrateAiLogo } from "./useAiLogoCues";
 
 const CURRENCIES = ["GEL", "USD", "EUR", "TRY", "CNY", "GBP", "RUB", "AED", "UAH", "AZN", "AMD", "KZT", "PLN", "CHF", "JPY", "INR"];
 const UNIT_LABELS: Record<string, string> = {
@@ -284,6 +285,7 @@ export default function AiPurchaseDraftCard({ message }: { message: AiMessage & 
             }
 
             updateMessage(message.id, { draftSaved: true });
+            celebrateAiLogo();
             addAssistantMessage({
                 text: `✓ შესყიდვა შენახულია: ${draft.items.length} ${products ? "პროდუქტი" : "მასალა"}, ${money(conversion.productsGel + conversion.costs.shipping + conversion.costs.customs + otherCost)} ₾.${draft.photoCount === 0 && products ? " ფოტოები შესყიდვების გვერდზე დაამატეთ." : ""}`,
                 link: products

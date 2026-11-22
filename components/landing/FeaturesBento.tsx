@@ -121,7 +121,7 @@ export default function FeaturesBento() {
 
                     <BentoCard
                         index={7}
-                        logo="/images/marteoAI.svg"
+                        logo="/images/marteoAI1.svg"
                         icon="solar:magic-stick-3-bold-duotone"
                         tone="bg-accent/10 text-accent"
                         title="მართეო AI"
@@ -823,7 +823,7 @@ function AiVisual({ mode, active }: { mode: BusinessMode; active: boolean }) {
                 </span>
 
                 <div className="flex items-end gap-2">
-                    <Image src="/images/marteoAI.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-md" />
+                    <Image src="/images/marteoAI1.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-md" />
                     {active ? (
                         <span className="order-flow-pop max-w-[85%] rounded-2xl rounded-bl-md border border-border bg-surface px-3 py-2 text-xs leading-relaxed text-text-primary">
                             {scene.answer}
