@@ -7,6 +7,7 @@ import { createPrismaClient } from "@/lib/prisma";
 
 import { reserveLimits, requestIp, rateLimitResponse } from "@/lib/security/rate-limit";
 import { enforceTeamLimitsFor } from "@/lib/business/team-manage";
+import { isConnectionError } from "@/lib/database/connection-retry";
 
 const SESSION_DURATION_DAYS = 30;
 // Match registration's bcrypt cost even when an account does not exist.
@@ -144,6 +145,16 @@ async function post(request: Request) {
     if (limited) return limited;
     console.error("Login error:", error);
 
+    // ბაზასთან კავშირი წამიერად გაწყდა: მომხმარებელმა უნდა იცოდეს, რომ ხელახლა ცდა უშველის.
+    if (isConnectionError(error)) {
+      return NextResponse.json(
+        {
+          error: "სერვერთან კავშირი დროებით შეფერხდა. სცადეთ ხელახლა რამდენიმე წამში.",
+        },
+        { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } }
+      );
+    }
+
     return NextResponse.json(
       {
         error: "სისტემაში შესვლისას დაფიქსირდა შეცდომა.",
@@ -151,7 +162,8 @@ async function post(request: Request) {
       { status: 500 }
     );
   } finally {
-      await prisma?.$disconnect();
+    // გაწყვეტილ კავშირზე გათიშვაც ვარდება; ეს პასუხს არ უნდა ჩაანაცვლებდეს.
+    await prisma?.$disconnect().catch(() => undefined);
   }
 }
 export const POST = guardMutation(post, "json");

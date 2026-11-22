@@ -67,7 +67,7 @@ export default function LoginForm() {
                 throw new Error(
                     typeof data?.error === "string"
                         ? data.error
-                        : "ანგარიშში შესვლა ვერ მოხერხდა."
+                        : "ანგარიშში შესვლა ვერ მოხერხდა. სცადეთ ხელახლა რამდენიმე წამში."
                 );
             }
 

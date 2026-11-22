@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextResponse } from "next/server";
 import type { PrismaClient } from "@/generated/prisma/client";
+import { retryOnConnectionError } from "@/lib/database/connection-retry";
 
 export class RateLimitError extends Error {
     constructor(readonly retryAfter: number) { super("Too many requests"); }
@@ -35,7 +36,9 @@ export async function reserveLimits(prisma: PrismaClient, limits: Limit[]) {
     const entries = limits.map(l => ({ ...l, key: l.scope + ":" + createHash("sha256").update(l.identity).digest("hex") })).sort((a,b)=>a.key.localeCompare(b.key));
     // Parameterized, atomic upserts serialize concurrent clients per bucket.
     // A denied request rolls back reservations of all other buckets.
-    await prisma.$transaction(async tx => {
+    // On a dropped DB connection the whole transaction is tried once more: it only bumps
+    // counters, so a rare double count is harmless, while a failure would block login.
+    await retryOnConnectionError(() => prisma.$transaction(async tx => {
         for (const l of entries) {
             const rows = await tx.$queryRaw<{ count: number; retry: number }[]>`
                 INSERT INTO "SecurityRateBucket" ("key", "count", "expiresAt")
@@ -49,7 +52,7 @@ export async function reserveLimits(prisma: PrismaClient, limits: Limit[]) {
         }
         // Bounded retention cleanup; no timer/polling and no raw identifiers stored.
         await tx.$executeRaw`DELETE FROM "SecurityRateBucket" WHERE "key" IN (SELECT "key" FROM "SecurityRateBucket" WHERE "expiresAt" < (clock_timestamp() AT TIME ZONE 'UTC') ORDER BY "expiresAt" LIMIT 100 FOR UPDATE SKIP LOCKED)`;
-    });
+    }));
 }
 
 export function rateLimitResponse(error: unknown) {
