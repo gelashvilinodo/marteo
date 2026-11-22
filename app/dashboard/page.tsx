@@ -14,6 +14,10 @@ import { getHomeTrend } from "@/lib/dashboard/get-home-trend";
 import HomeView from "@/components/dashboard/home/HomeView";
 import { getHomeExpenses } from "@/lib/dashboard/get-home-expenses";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { getNewYearSeason, NEW_YEAR_HERO_COOKIE } from "@/lib/seasonal/new-year";
+import { getYearRecap } from "@/lib/seasonal/get-year-recap";
+import { meetsNeed } from "@/lib/business/permissions";
 import HomeSkeleton from "@/components/dashboard/home/HomeSkeleton";
 
 export const metadata = { title: "მთავარი - MARTEO" };
@@ -30,6 +34,15 @@ async function DashboardContent({
     const membership = await getCurrentBusiness();
 
     if (!membership) redirect("/business/onboarding");
+
+    // საახალწლო ბარათი: ჩანს, თუ ამ წლისთვის არ დაუხურავთ. ციფრები შეკვეთების უფლებით.
+    const season = getNewYearSeason(new Date(), process.env.MARTEO_NEW_YEAR_THEME);
+    const heroDismissed = season !== null &&
+        (await cookies()).get(NEW_YEAR_HERO_COOKIE)?.value === String(season.year);
+    const showHero = season !== null && !heroDismissed;
+    const recapPromise = showHero && meetsNeed(membership.access, "ORDERS")
+        ? getYearRecap(membership.businessId, season.year - 1).catch(() => null)
+        : Promise.resolve(null);
 
     const summary = await getHomeSummary(
         membership.businessId,
@@ -64,6 +77,7 @@ async function DashboardContent({
             businessId={membership.businessId}
             initialData={{ summary, lists, trend, expenses }}
             showTour={!user.seenTours.includes("home")}
+            newYearHero={showHero ? { recap: await recapPromise } : null}
         />
     );
 }

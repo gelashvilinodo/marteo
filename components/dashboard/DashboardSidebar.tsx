@@ -13,6 +13,8 @@ import { Icon } from "@iconify/react";
 import Image from "next/image";
 
 import LogoutButton from "@/components/auth/LogoutButton";
+import NewYearSnow from "@/components/dashboard/new-year/NewYearSnow";
+import { NewYearSidebarScene } from "@/components/dashboard/new-year/NewYearDecor";
 
 const navigationItems = [
     {
@@ -127,7 +129,7 @@ export default function DashboardSidebar({
                 "dashboard-sidebar w-[280px] shrink-0",
                 "overflow-hidden bg-[#081F46] px-4 py-6",
                 mobile
-                    ? "flex h-full min-h-0 flex-col pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+                    ? "relative flex h-full min-h-0 flex-col pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
                     : "sticky top-0 hidden h-dvh self-start lg:flex lg:flex-col",
             ].join(" ")}
         >
@@ -175,7 +177,9 @@ export default function DashboardSidebar({
         }
     }
 `}</style>
-            <div className="shrink-0 px-3">
+            <NewYearSnow variant="sidebar" />
+            <NewYearSidebarScene />
+            <div className="relative z-10 shrink-0 px-3">
                 <Link
                     href="/dashboard"
                     prefetch={false}
@@ -195,7 +199,7 @@ export default function DashboardSidebar({
 
             <div
                 className={
-                    "sidebar-navigation mt-10 -mr-4 min-h-0 flex-1 " +
+                    "sidebar-navigation relative z-10 mt-10 -mr-4 min-h-0 flex-1 " +
                     "overflow-x-hidden overflow-y-auto overscroll-contain"
                 }
             >
@@ -263,7 +267,7 @@ export default function DashboardSidebar({
                 </nav>
             </div>
 
-            <div className="sidebar-footer mt-6 shrink-0 border-t border-white/10 pt-4">
+            <div className="sidebar-footer relative z-10 mt-6 shrink-0 border-t border-white/10 pt-4">
                 <Link
                     href="/dashboard/help"
                     prefetch={false}

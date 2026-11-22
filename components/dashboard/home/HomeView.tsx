@@ -24,17 +24,22 @@ import { useTour } from "@/components/tour/useTour";
 import { useBusinessAccess } from "@/components/dashboard/business/BusinessAccessContext";
 import { useBusinessMode } from "@/components/dashboard/business/BusinessModeContext";
 import { homeTourSteps } from "./home-tour";
+import NewYearHero from "@/components/dashboard/new-year/NewYearHero";
+import type { YearRecap } from "@/lib/seasonal/get-year-recap";
 
 export default function HomeView({
     firstName,
     businessId,
     initialData,
     showTour = false,
+    newYearHero = null,
 }: {
     firstName: string | null;
     businessId: string;
     initialData: HomeData;
     showTour?: boolean;
+    // null: ბარათი არ ჩანს; recap: null, თუ ციფრების ჩვენება არ შეიძლება.
+    newYearHero?: { recap: YearRecap | null } | null;
 }) {
     const tour = useTour("home", showTour);
     const mode = useBusinessMode();
@@ -79,6 +84,8 @@ export default function HomeView({
                     onChange={changePeriod}
                 />
             )}
+
+            {newYearHero && <NewYearHero recap={newYearHero.recap} />}
 
             {error && (
                 <div

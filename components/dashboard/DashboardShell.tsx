@@ -19,6 +19,9 @@ import AiAssistantPanel from "@/components/dashboard/ai/AiAssistantPanel";
 import { PlanProvider } from "@/components/dashboard/plan/PlanContext";
 import PlanLockBanner from "@/components/dashboard/plan/PlanLockBanner";
 import { planAllows, type PlanState } from "@/lib/subscription/plan-state";
+import type { NewYearSeason } from "@/lib/seasonal/new-year";
+import { NewYearProvider } from "@/components/dashboard/new-year/NewYearContext";
+import NewYearSnow from "@/components/dashboard/new-year/NewYearSnow";
 
 type DashboardShellProps = {
     children: React.ReactNode;
@@ -33,6 +36,7 @@ type DashboardShellProps = {
     isOwner?: boolean;
     access: BusinessAccess;
     plan: PlanState;
+    newYear?: NewYearSeason | null;
 };
 
 export default function DashboardShell({
@@ -48,6 +52,7 @@ export default function DashboardShell({
     isOwner = true,
     access,
     plan,
+    newYear = null,
 }: DashboardShellProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const supportUnread = useSupportUnread("/api/support/unread", usePathname());
@@ -74,7 +79,8 @@ export default function DashboardShell({
     }, [sidebarOpen]);
 
     return (
-        <BusinessModeContext value={businessMode}><BusinessAccessContext value={access}><PlanProvider plan={plan} isOwner={isOwner} businessId={businessId}><AiAssistantProvider enabled={isOwner && planAllows(plan, "ai")}><div className="min-h-screen bg-background lg:flex">
+        <BusinessModeContext value={businessMode}><BusinessAccessContext value={access}><PlanProvider plan={plan} isOwner={isOwner} businessId={businessId}><AiAssistantProvider enabled={isOwner && planAllows(plan, "ai")}><NewYearProvider season={newYear}><div className="min-h-screen bg-background lg:flex">
+            <NewYearSnow variant="page" />
             <DashboardSidebar mode={businessMode} supportUnread={supportUnread} />
 
             <div
@@ -140,6 +146,6 @@ export default function DashboardShell({
 
                 {isOwner && <AiAssistantPanel userName={userName} />}
             </NewOrderProvider>
-        </div></AiAssistantProvider></PlanProvider></BusinessAccessContext></BusinessModeContext>
+        </div></NewYearProvider></AiAssistantProvider></PlanProvider></BusinessAccessContext></BusinessModeContext>
     );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useNewYear } from "@/components/dashboard/new-year/NewYearContext";
 
 const greetings = {
     morning: {
@@ -31,6 +32,18 @@ function getPeriod(): Period {
     if (hour >= 17 && hour < 21) return "evening";
 
     return "night";
+}
+
+// საახალწლო სათამაშო (ახალი წლის დღეებში მისალმების ხატულა).
+function OrnamentIcon() {
+    return (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 2v3" />
+            <rect x="9.5" y="5" width="5" height="3" rx="1" />
+            <circle cx="12" cy="15" r="7" />
+            <path d="M5.5 13.5c4 1.6 9 1.6 13 0M6 17.5c3.8 1.3 8.2 1.3 12 0" />
+        </svg>
+    );
 }
 
 function GreetingIcon({ period }: { period: Period | null }) {
@@ -117,7 +130,10 @@ export default function HomeHeader({
         };
     }, []);
 
-    const greeting = period ? greetings[period] : null;
+    const { season } = useNewYear();
+    const greeting = season
+        ? { text: "გილოცავთ ახალ წელს", tone: "text-[#D9475B] bg-[#D9475B]/10" }
+        : period ? greetings[period] : null;
 
     return (
         <header className="min-w-0">
@@ -133,7 +149,7 @@ export default function HomeHeader({
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${greeting?.tone ?? "text-accent bg-accent/10"
                         }`}
                 >
-                    <GreetingIcon period={period} />
+                    {season ? <OrnamentIcon /> : <GreetingIcon period={period} />}
                 </span>
 
                 <p className="min-w-0 break-words text-sm leading-relaxed text-text-secondary">

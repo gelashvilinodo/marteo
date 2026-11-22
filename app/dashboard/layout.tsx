@@ -9,6 +9,7 @@ import SystemBannerBar from "@/components/dashboard/SystemBannerBar";
 import { getActiveBanner } from "@/lib/system/active-banner";
 import PushSync from "@/components/support/PushSync";
 import { getVapidPublicKey } from "@/lib/push/web-push";
+import { getNewYearSeason } from "@/lib/seasonal/new-year";
 
 // ჩანართის სათაური დაშბორდში; გვერდები, რომლებსაც საკუთარი სათაური აქვთ, მას ანაცვლებენ.
 export const metadata = {
@@ -50,6 +51,7 @@ export default async function DashboardLayout({
             businesses={await getUserBusinesses()}
             userName={user.firstName || ""}
             userEmail={user.email}
+            newYear={getNewYearSeason(new Date(), process.env.MARTEO_NEW_YEAR_THEME)}
         >
             <PushSync publicKey={getVapidPublicKey()} />
             {banner && <SystemBannerBar banner={banner} />}

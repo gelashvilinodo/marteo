@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { NOTIFICATIONS_SEEN } from "@/lib/notifications/events";
 import AiHeaderButton from "@/components/dashboard/ai/AiHeaderButton";
+import { NewYearGarland, NewYearSnowButton } from "@/components/dashboard/new-year/NewYearDecor";
 
 export type BusinessOption = {
     id: string;
@@ -195,6 +196,7 @@ export default function DashboardHeader({
             </div>
 
             <div className="flex items-center gap-2">
+                <NewYearSnowButton />
                 {isOwner && <AiHeaderButton />}
 
                 <Link
@@ -438,6 +440,7 @@ export default function DashboardHeader({
                     </button>
                 </div>
             </div>
+            <NewYearGarland />
         </header>
     );
 }
