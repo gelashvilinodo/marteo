@@ -20,8 +20,28 @@ export type OrderFormItem = {
     materialCostSnapshot?:{quantity:string;totalCost:string};
     uploadPending?: boolean;
 };
-export type DeliveryZone = "TBILISI" | "REGION";
-export const deliveryZoneLabel: Record<DeliveryZone, string> = { TBILISI: "თბილისი", REGION: "რეგიონი" };
+// მიწოდების ადგილი: თბილისი, მხარეების ადმინისტრაციული ცენტრები (მოსახლეობით), ბოლოს რეგიონი.
+// სიის თანმიმდევრობა = select-ის თანმიმდევრობა.
+export const DELIVERY_ZONES = [
+    { value: "TBILISI", label: "თბილისი" },
+    { value: "BATUMI", label: "ბათუმი" },
+    { value: "KUTAISI", label: "ქუთაისი" },
+    { value: "RUSTAVI", label: "რუსთავი" },
+    { value: "ZUGDIDI", label: "ზუგდიდი" },
+    { value: "GORI", label: "გორი" },
+    { value: "TELAVI", label: "თელავი" },
+    { value: "AKHALTSIKHE", label: "ახალციხე" },
+    { value: "OZURGETI", label: "ოზურგეთი" },
+    { value: "MTSKHETA", label: "მცხეთა" },
+    { value: "AMBROLAURI", label: "ამბროლაური" },
+    { value: "SOKHUMI", label: "სოხუმი" },
+    { value: "REGION", label: "რეგიონი" },
+] as const;
+export type DeliveryZone = (typeof DELIVERY_ZONES)[number]["value"];
+export const deliveryZoneLabel = Object.fromEntries(DELIVERY_ZONES.map(zone => [zone.value, zone.label])) as Record<DeliveryZone, string>;
+export function isDeliveryZone(value: unknown): value is DeliveryZone {
+    return DELIVERY_ZONES.some(zone => zone.value === value);
+}
 export type OrderFormDraft = {
     recipientPhone: string; recipientFirstName: string; recipientLastName: string; deliveryZone: DeliveryZone | null; shippingAddress: string; notes: string;
     /** "" = ჩვეულებრივი შეკვეთა, "YYYY-MM-DD" = დაგეგმილი გაგზავნა. */

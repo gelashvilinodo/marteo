@@ -83,6 +83,17 @@ enum VerificationType {
 
 enum DeliveryZone {
   TBILISI
+  BATUMI
+  KUTAISI
+  RUSTAVI
+  ZUGDIDI
+  GORI
+  TELAVI
+  AKHALTSIKHE
+  OZURGETI
+  MTSKHETA
+  AMBROLAURI
+  SOKHUMI
   REGION
 }
 

@@ -1,4 +1,5 @@
 import { Decimal, join, sql } from "@prisma/client-runtime-utils";
+import type { DeliveryZone } from "./order-form";
 
 export type OrderRecordQueryClient = {
     $queryRaw<T = unknown>(query: TemplateStringsArray, ...values: unknown[]): Promise<T>;
@@ -15,7 +16,7 @@ type ItemRow = {
 type RecordRow = {
     id: string; number: number | null; recipientPhone: string;
     recipientFirstName: string | null; recipientLastName: string | null;
-    deliveryZone: "TBILISI" | "REGION" | null;
+    deliveryZone: DeliveryZone | null;
     shippingAddress: string | null; notes: string | null;
     /** "YYYY-MM-DD" ან null: დაგეგმილი გაგზავნის დღე. */
     scheduledShipDate: string | null;

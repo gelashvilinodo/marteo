@@ -1,4 +1,5 @@
 import { validQuantity } from "./quantity";
+import { isDeliveryZone, type DeliveryZone } from "./order-form";
 import { Prisma } from "@/generated/prisma/client";
 
 import { OrderValidationError } from "./order-validation-error";
@@ -26,7 +27,7 @@ export type ValidatedOrder = {
     recipientPhone: string;
     recipientFirstName: string;
     recipientLastName: string;
-    deliveryZone: "TBILISI" | "REGION" | null;
+    deliveryZone: DeliveryZone | null;
     shippingAddress: string;
     notes: string;
     /** "YYYY-MM-DD", null (დაგეგმვა მოხსნილია) ან undefined (რედაქტირებისას ველი არ მოსულა: უცვლელი რჩება). */
@@ -69,9 +70,9 @@ function text(value: unknown, label: string): string {
     return value.normalize("NFC").trim();
 }
 
-function deliveryZone(value: unknown): "TBILISI" | "REGION" | null {
+function deliveryZone(value: unknown): DeliveryZone | null {
     if (value === undefined || value === null || value === "") return null;
-    if (value !== "TBILISI" && value !== "REGION") {
+    if (!isDeliveryZone(value)) {
         fail("მიწოდების ზონა არასწორია.");
     }
 

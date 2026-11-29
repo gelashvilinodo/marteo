@@ -26,7 +26,7 @@ import {
 } from "@/lib/orders/order-actions-client";
 import {
     emptyOrderDraft, inventoryOrderItem, matchesStockItem, incrementStockQuantity, lookupPhone, manualOrderItem, moneyCents, moneyText, orderCreatePayload, orderFormTotals,
-    type DeliveryZone, type InventoryOrderProduct, type OrderCreatePayload, type OrderFormDraft, type OrderFormItem, type PaidMode
+    DELIVERY_ZONES, type DeliveryZone, type InventoryOrderProduct, type OrderCreatePayload, type OrderFormDraft, type OrderFormItem, type PaidMode
 } from "@/lib/orders/order-form";
 
 const input = "h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-background px-3 text-[16px] text-text-primary outline-none placeholder:text-text-secondary focus:border-accent lg:h-10 lg:text-sm";
@@ -599,7 +599,7 @@ export default function NewOrderDrawer() {
                             <div className="col-span-2 lg:col-span-1"><Field label="ტელეფონი *"><input type="tel" autoComplete="off" value={draft.recipientPhone} onChange={event => changePhone(event.target.value)} required placeholder="მაგ: 599 12 34 56" className={input} /></Field></div>
                             <Field label="სახელი"><input value={draft.recipientFirstName} onChange={event => patch({ recipientFirstName: event.target.value })} className={input} /></Field>
                             <Field label="გვარი"><input value={draft.recipientLastName} onChange={event => patch({ recipientLastName: event.target.value })} className={input} /></Field>
-                            <div className="col-span-2 lg:col-span-1"><Field label="მიწოდება"><select value={draft.deliveryZone ?? ""} onChange={event => patch({ deliveryZone: event.target.value as DeliveryZone })} className={input}>{draft.deliveryZone === null && <option value="" disabled>აირჩიეთ</option>}<option value="TBILISI">თბილისი</option><option value="REGION">რეგიონი</option></select></Field></div>
+                            <div className="col-span-2 lg:col-span-1"><Field label="მიწოდება"><select value={draft.deliveryZone ?? ""} onChange={event => patch({ deliveryZone: event.target.value as DeliveryZone })} className={input}>{draft.deliveryZone === null && <option value="" disabled>აირჩიეთ</option>}{DELIVERY_ZONES.map(zone => <option key={zone.value} value={zone.value}>{zone.label}</option>)}</select></Field></div>
                             <div className="col-span-2 lg:col-span-1"><Field label="მისამართი"><input value={draft.shippingAddress} onChange={event => patch({ shippingAddress: event.target.value })} placeholder="ქალაქი, ქუჩა, ნომერი" className={input} /></Field></div>
                         </div>
                         <div className="mt-3">
