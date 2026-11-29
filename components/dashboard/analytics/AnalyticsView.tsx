@@ -169,10 +169,10 @@ export default function AnalyticsView({ initialSnapshot, businessId, showTour = 
                 {refreshing && <p role="status" className="text-sm text-text-secondary">ანალიტიკა ახლდება…</p>}
                 {error && <p role="alert" className="text-sm text-danger">{error} <button type="button" className="underline" onClick={() => window.dispatchEvent(new Event(ANALYTICS_CHANGED, { cancelable: true }))}>ხელახლა განახლება</button></p>}
                 <div data-tour="analytics-cards" aria-busy={refreshing} className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-5">
-                    {cards.map(card => (
+                    {cards.map((card, index) => (
                         <section
                             key={card.title}
-                            className="min-w-0 rounded-2xl border border-border bg-surface p-3 sm:p-4"
+                            className={`min-w-0 rounded-2xl border border-border bg-surface p-3 sm:p-4 ${index === cards.length - 1 ? "col-span-2 xl:col-span-1" : ""}`}
                         >
                             <div className="flex items-center gap-2">
                                 <span

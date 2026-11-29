@@ -43,7 +43,7 @@ export default function AnalyticsLoading() {
 
                 <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-5">
                     {Array.from({ length: 5 }, (_, index) => (
-                        <div key={index} className={panel}>
+                        <div key={index} className={`${panel} ${index === 4 ? "col-span-2 xl:col-span-1" : ""}`}>
                             <div className="flex items-center gap-2">
                                 <Placeholder className="h-9 w-9 shrink-0 rounded-xl" />
                                 <Placeholder className="h-4 w-24 max-w-full" />
@@ -55,6 +55,13 @@ export default function AnalyticsLoading() {
                                 <Placeholder className="h-3 w-full" />
                                 <Placeholder className="h-3 w-3/4" />
                             </div>
+
+                            {index === 4 && (
+                                <div className="mt-2 flex items-center gap-2 border-t border-border pt-2">
+                                    <Placeholder className="h-3 w-24" />
+                                    <Placeholder className="h-3 w-16" />
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>
