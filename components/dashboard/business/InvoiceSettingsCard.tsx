@@ -3,7 +3,13 @@
 import { useId, useState } from "react";
 import { Icon } from "@/components/shared/Icon";
 import type { InvoicePaper } from "@/lib/orders/invoice-paper";
+import type { InvoiceType } from "@/lib/orders/invoice-type";
 import type { InvoicePhoneMode, InvoiceSettings } from "@/lib/business/invoice-settings";
+
+const types: { value: InvoiceType; label: string; hint: string }[] = [
+    { value: "PRICED", label: "ინვოისი ფასებით", hint: "ჩანს პროდუქტების ფასები, მიწოდება და ჯამი" },
+    { value: "NO_PRICES", label: "ინვოისი ფასების გარეშე", hint: "ფასები არ ჩანს. თუ თანხა გადასახდელია, მხოლოდ გადასახდელი თანხა მიეთითება" },
+];
 
 const papers: { value: InvoicePaper; label: string; hint: string }[] = [
     { value: "a4", label: "A4", hint: "ჩვეულებრივი ფურცელი" },
@@ -20,19 +26,20 @@ function choiceClass(selected: boolean) {
     ].join(" ");
 }
 
-// ინვოისის პარამეტრები: ბეჭდვისას თავიდან არჩეული ზომა და ბიზნესის ნომერი ინვოისის თავში.
+// ინვოისის პარამეტრები: ტიპი, ბეჭდვისას თავიდან არჩეული ზომა და ბიზნესის ნომერი ინვოისის თავში.
 export default function InvoiceSettingsCard({ initial }: { initial: InvoiceSettings }) {
     const [saved, setSaved] = useState(initial);
+    const [type, setType] = useState(initial.type);
     const [paper, setPaper] = useState(initial.paper);
     const [phoneMode, setPhoneMode] = useState(initial.phoneMode);
     const [customPhone, setCustomPhone] = useState(initial.customPhone ?? "");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const [errorField, setErrorField] = useState<"paper" | "phone" | "form">("form");
+    const [errorField, setErrorField] = useState<"type" | "paper" | "phone" | "form">("form");
     const [notice, setNotice] = useState("");
     const id = useId();
 
-    const dirty = paper !== saved.paper || phoneMode !== saved.phoneMode || (phoneMode === "CUSTOM" && customPhone.trim() !== (saved.customPhone ?? ""));
+    const dirty = type !== saved.type || paper !== saved.paper || phoneMode !== saved.phoneMode || (phoneMode === "CUSTOM" && customPhone.trim() !== (saved.customPhone ?? ""));
     const shownPhone = phoneMode === "OFF" ? null : phoneMode === "CUSTOM" ? customPhone.trim() || null : saved.accountPhone;
 
     function edited() { setNotice(""); setError(""); }
@@ -43,14 +50,15 @@ export default function InvoiceSettingsCard({ initial }: { initial: InvoiceSetti
             const response = await fetch("/api/business/invoice", {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ paper, phoneMode, customPhone }),
+                body: JSON.stringify({ type, paper, phoneMode, customPhone }),
             });
-            const data = await response.json().catch(() => ({})) as { settings?: InvoiceSettings; message?: string; error?: string; field?: "paper" | "phone" | "form" };
+            const data = await response.json().catch(() => ({})) as { settings?: InvoiceSettings; message?: string; error?: string; field?: "type" | "paper" | "phone" | "form" };
             if (!response.ok || !data.settings) {
                 setErrorField(data.field ?? "form");
                 throw new Error(data.message || data.error || "პარამეტრები ვერ შეინახა.");
             }
             setSaved(data.settings);
+            setType(data.settings.type);
             setPaper(data.settings.paper);
             setPhoneMode(data.settings.phoneMode);
             setCustomPhone(data.settings.customPhone ?? "");
@@ -73,6 +81,21 @@ export default function InvoiceSettingsCard({ initial }: { initial: InvoiceSetti
         <p className="mt-1 text-sm text-text-secondary">ბეჭდვის გვერდი არჩეული ზომით გაიხსნება. საჭიროების შემთხვევაში ზომას ბეჭდვისას მაინც შეცვლით.</p>
 
         <fieldset className="mt-4 min-w-0" disabled={busy}>
+            <legend className="text-sm font-medium text-text-primary">ინვოისის ტიპი</legend>
+            <p className="mt-1 text-xs text-text-secondary">ვრცელდება ახალ შეკვეთებზე. უკვე შექმნილი შეკვეთების ინვოისი არ იცვლება.</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {types.map(option => <label key={option.value} className={choiceClass(type === option.value)}>
+                    <input type="radio" name={`${id}-type`} value={option.value} checked={type === option.value}
+                        onChange={() => { setType(option.value); edited(); }} className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />
+                    <span className="min-w-0">
+                        <span className="block font-medium text-text-primary">{option.label}</span>
+                        <span className="block text-xs text-text-secondary">{option.hint}</span>
+                    </span>
+                </label>)}
+            </div>
+        </fieldset>
+
+        <fieldset className="mt-5 min-w-0" disabled={busy}>
             <legend className="text-sm font-medium text-text-primary">ინვოისის ზომა</legend>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {papers.map(option => <label key={option.value} className={choiceClass(paper === option.value)}>

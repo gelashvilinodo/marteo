@@ -58,6 +58,7 @@ export function buildInvoice(order:NonNullable<Awaited<ReturnType<typeof getInvo
         const paidAmount = order.paidAmount;
         const invoice: OrderInvoiceData = {
             number: order.number,
+            type: order.invoiceType,
             createdAt: order.createdAt.toISOString(),
             notes: order.notes ?? "",
             status: order.status,

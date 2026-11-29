@@ -1,5 +1,6 @@
 import { quantityLabel } from "@/lib/orders/quantity";
 import type { OrderInvoiceData } from "./invoice-types";
+import { INVOICE_PAID_LABEL, invoicePaymentLabel, invoiceSummary } from "./invoice-summary";
 import type {
     Color,
     PDFFont,
@@ -216,14 +217,6 @@ const statuses = {
     CANCELED: "გაუქმებული",
     RETURNED: "დაბრუნებული",
 };
-const payments = {
-    UNKNOWN: "გადახდა დაუზუსტებელია",
-    UNPAID: "გადასახდელი",
-    PAID: "გადახდილი",
-    COURIER_ONLY_PAID: "მხოლოდ კურიერის საფასურია გადახდილი",
-    PARTIALLY_PAID: "ნაწილობრივ გადახდილი",
-};
-
 function invoiceDate(value: string) {
     const d = new Date(new Date(value).getTime() + 4 * 60 * 60 * 1000);
     return `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
@@ -231,10 +224,10 @@ function invoiceDate(value: string) {
 
 // ზომები InvoiceDocument-ის CSS-იდანაა (px), რომ PDF პრევიუს დაემთხვეს.
 const layouts = {
-    a4: { base: 12, lh: 1.5, logo: 56, brandGap: 12, name: 18, contact: 10, heading: 12, topGap: 16, topPad: 14, recipient: 16, th: 7, td: 9, photo: 36, bottomMargin: 18, bottomGap: 20, qr: 32, qrCaptionMax: Infinity, qrCaption: 10, totalsMax: px(260), rowGap: 5, paid: 15, footerMargin: 14, footer: 10 },
-    "100x150": { base: 11, lh: 1.4, logo: 32, brandGap: 6, name: 14, contact: 9, heading: 10, topGap: 8, topPad: 8, recipient: 8, th: 5, td: 6, photo: 28, bottomMargin: 10, bottomGap: 8, qr: 24, qrCaptionMax: mm(26), qrCaption: 9, totalsMax: mm(60), rowGap: 3, paid: 13, footerMargin: 8, footer: 9 },
-    "80mm": { base: 11, lh: 1.5, logo: 32, brandGap: 0, name: 14, contact: 10, heading: 11, topGap: 0, topPad: 8, recipient: 10, th: 0, td: 0, photo: 24, bottomMargin: 10, bottomGap: 10, qr: 32, qrCaptionMax: Infinity, qrCaption: 10, totalsMax: Infinity, rowGap: 5, paid: 15, footerMargin: 14, footer: 10 },
-    "58mm": { base: 10, lh: 1.5, logo: 32, brandGap: 0, name: 14, contact: 10, heading: 10, topGap: 0, topPad: 8, recipient: 10, th: 0, td: 0, photo: 24, bottomMargin: 10, bottomGap: 10, qr: 32, qrCaptionMax: Infinity, qrCaption: 10, totalsMax: Infinity, rowGap: 5, paid: 15, footerMargin: 14, footer: 10 },
+    a4: { base: 12, lh: 1.5, logo: 56, brandGap: 12, name: 18, contact: 10, heading: 12, topGap: 16, topPad: 14, recipient: 16, th: 7, td: 9, photo: 36, bottomMargin: 18, bottomGap: 20, qr: 32, qrCaptionMax: Infinity, qrCaption: 10, totalsMax: px(260), rowGap: 5, paid: 22, footerMargin: 14, footer: 10 },
+    "100x150": { base: 11, lh: 1.4, logo: 32, brandGap: 6, name: 14, contact: 9, heading: 10, topGap: 8, topPad: 8, recipient: 8, th: 5, td: 6, photo: 28, bottomMargin: 10, bottomGap: 8, qr: 24, qrCaptionMax: mm(26), qrCaption: 9, totalsMax: mm(60), rowGap: 3, paid: 18, footerMargin: 8, footer: 9 },
+    "80mm": { base: 11, lh: 1.5, logo: 32, brandGap: 0, name: 14, contact: 10, heading: 11, topGap: 0, topPad: 8, recipient: 10, th: 0, td: 0, photo: 24, bottomMargin: 10, bottomGap: 10, qr: 32, qrCaptionMax: Infinity, qrCaption: 10, totalsMax: Infinity, rowGap: 5, paid: 20, footerMargin: 14, footer: 10 },
+    "58mm": { base: 10, lh: 1.5, logo: 32, brandGap: 0, name: 14, contact: 10, heading: 10, topGap: 0, topPad: 8, recipient: 10, th: 0, td: 0, photo: 24, bottomMargin: 10, bottomGap: 10, qr: 32, qrCaptionMax: Infinity, qrCaption: 10, totalsMax: Infinity, rowGap: 5, paid: 17, footerMargin: 14, footer: 10 },
 } satisfies Record<Paper, Record<string, number>>;
 
 export async function createInvoicePdf(
@@ -480,9 +473,11 @@ export async function createInvoicePdf(
     }
 
     // ---- მიმღები ----
-    const fullyPaid =
-        invoice.paymentStatus === "PAID" &&
-        Number(invoice.remainingAmount) === 0;
+    // ფასების გარეშე ინვოისზე ფასი არსად ჩანს, მხოლოდ გადასახდელი თანხა (თუ არის).
+    const priced = invoice.type !== "NO_PRICES";
+    const summary = invoiceSummary(invoice);
+    const paymentLabel = invoicePaymentLabel(invoice);
+    const fullyPaid = summary.status?.label === INVOICE_PAID_LABEL;
 
     gap(px(config.recipient));
     paragraph([
@@ -493,10 +488,12 @@ export async function createInvoicePdf(
     if (invoice.recipient.address) {
         paragraph([{ text: invoice.recipient.address, font: regular }]);
     }
-    paragraph([
-        { text: `${statuses[invoice.status]} · `, font: regular },
-        { text: payments[invoice.paymentStatus], font: fullyPaid ? bold : regular },
-    ]);
+    paragraph(paymentLabel
+        ? [
+            { text: `${statuses[invoice.status]} · `, font: regular },
+            { text: paymentLabel, font: fullyPaid ? bold : regular },
+        ]
+        : [{ text: statuses[invoice.status], font: regular }]);
     gap(px(config.recipient));
 
     if (invoice.notes) {
@@ -550,12 +547,12 @@ export async function createInvoicePdf(
         };
     }
 
-    const columns = [0.46, 0.12, 0.20, 0.22].map(part => part * contentWidth);
+    const columns = (priced ? [0.46, 0.12, 0.20, 0.22] : [0.80, 0.20]).map(part => part * contentWidth);
     const columnX = columns.map((_, index) =>
         margin + columns.slice(0, index).reduce((sum, value) => sum + value, 0));
 
     if (!thermal) {
-        const headers = ["პროდუქტი", "რაოდ.", "ფასი ₾", "ჯამი ₾"];
+        const headers = priced ? ["პროდუქტი", "რაოდ.", "ფასი ₾", "ჯამი ₾"] : ["პროდუქტი", "რაოდ."];
         const line = hr(borderMid);
         const pad = px(config.th);
 
@@ -571,7 +568,7 @@ export async function createInvoicePdf(
                         columnX[index],
                         columns[index],
                         top - 0.75 - pad,
-                        index >= 2 ? "right" : "left",
+                        index >= 2 || (!priced && index === 1) ? "right" : "left",
                     );
                 });
                 line(page, top - 0.75 - pad * 2 - lineHeight(size) - 0.375);
@@ -601,10 +598,10 @@ export async function createInvoicePdf(
             const pad = px(7);
             const copy = productCopy(item.name, variant, right - textX);
             const productHeight = Math.max(photo ? photoSize : 0, copy.height);
-            const totalText = `${item.total} ₾`;
-            const totalWidth = textWidth(bold, totalText, size);
+            const totalText = priced ? `${item.total} ₾` : "";
+            const totalWidth = priced ? textWidth(bold, totalText, size) : 0;
             const priceLines = layoutRuns(
-                [{ text: `${quantity} × ${item.unitPrice} ₾`, font: regular }],
+                [{ text: priced ? `${quantity} × ${item.unitPrice} ₾` : `რაოდ.: ${quantity}`, font: regular }],
                 size,
                 Math.max(20, contentWidth - totalWidth - px(8)),
             );
@@ -620,7 +617,7 @@ export async function createInvoicePdf(
 
                     const priceTop = start - productHeight - px(3);
                     drawLines(page, priceLines, size, margin, contentWidth, priceTop);
-                    drawLine(page, single(totalText, bold, size), size, margin, contentWidth, priceTop, "right");
+                    if (priced) drawLine(page, single(totalText, bold, size), size, margin, contentWidth, priceTop, "right");
 
                     dashed(page, priceTop - priceHeight - pad - 0.375);
                 },
@@ -628,7 +625,7 @@ export async function createInvoicePdf(
         } else {
             const pad = px(config.td);
             const copy = productCopy(item.name, variant, Math.max(20, columns[0] - (textX - margin)));
-            const cells = [quantity, item.unitPrice, item.total].map((value, index) =>
+            const cells = (priced ? [quantity, item.unitPrice, item.total] : [quantity]).map((value, index) =>
                 layoutRuns([{ text: value, font: regular }], size, columns[index + 1]));
             const contentHeight = Math.max(
                 photo ? photoSize : 0,
@@ -651,7 +648,7 @@ export async function createInvoicePdf(
                             columnX[index + 1],
                             columns[index + 1],
                             start,
-                            index === 0 ? "left" : "right",
+                            index === 0 && priced ? "left" : "right",
                         );
                     });
                     line(page, start - contentHeight - pad - 0.375);
@@ -661,16 +658,11 @@ export async function createInvoicePdf(
     }
 
     // ---- ჯამები და QR ----
-    const totals: [string, string][] = [
-        ["პროდუქტები", invoice.productsTotal],
-        ["მიწოდება", invoice.courierFee],
-        ["სულ", invoice.total],
+    // სტრიქონები და დიდი სტატუსი იმავე წესით, რაც ეკრანის ინვოისზე.
+    const totals: { label: string; value: string | null; grand: boolean; big: boolean }[] = [
+        ...summary.rows.map(row => ({ label: row.label, value: row.value, grand: Boolean(row.grand), big: false })),
+        ...(summary.status ? [{ label: summary.status.label, value: summary.status.amount, grand: false, big: true }] : []),
     ];
-    if (invoice.paymentStatus !== "UNKNOWN") {
-        totals.push(["გადახდილი", invoice.paidAmount]);
-        if (Number(invoice.remainingAmount) > 0) totals.push(["დარჩენილი", invoice.remainingAmount]);
-        if (Number(invoice.refundDue) > 0) totals.push(["დასაბრუნებელი", invoice.refundDue]);
-    }
 
     const qr = invoice.qrDataUrl ? await pdf.embedPng(invoice.qrDataUrl) : null;
     const qrSize = Math.min(mm(config.qr), contentWidth);
@@ -711,19 +703,17 @@ export async function createInvoicePdf(
         );
     const totalsX = right - totalsWidth;
     const rowGap = px(config.rowGap);
-    const totalRows = totals.map(([label, value]) => {
-        const paid = label === "გადახდილი" && fullyPaid;
-        const grand = label === "სულ";
-        const font = paid ? bold : regular;
-        const textSize = paid ? px(config.paid) : size;
-        const valueText = `${value} ₾`;
-        const valueWidth = textWidth(font, valueText, textSize);
+    const totalRows = totals.map(({ label, value, grand, big }) => {
+        const font = big ? bold : regular;
+        const textSize = big ? px(config.paid) : size;
+        const valueText = value === null ? "" : `${value} ₾`;
+        const valueWidth = value === null ? 0 : textWidth(font, valueText, textSize);
         const lines = layoutRuns(
             [{ text: label, font }],
             textSize,
             Math.max(20, totalsWidth - valueWidth - px(12)),
         );
-        const extra = grand ? 0.75 + px(7) : 0;
+        const extra = grand ? 0.75 + px(7) : big && summary.rows.length > 0 ? px(paper === "100x150" ? 6 : 10) : 0;
 
         return {
             grand,
@@ -735,7 +725,7 @@ export async function createInvoicePdf(
             height: extra + lines.length * lineHeight(textSize),
         };
     });
-    const totalsHeight =
+    const totalsHeight = totalRows.length === 0 ? 0 :
         rowGap * 2 +
         totalRows.reduce((sum, row) => sum + row.height, 0) +
         rowGap * Math.max(0, totalRows.length - 1);
@@ -747,7 +737,7 @@ export async function createInvoicePdf(
             if (row.grand) totalsLine(page, rowTop - 0.375);
             const textTop = rowTop - row.extra;
             drawLines(page, row.lines, row.textSize, totalsX, totalsWidth, textTop);
-            drawLine(page, single(row.valueText, row.font, row.textSize), row.textSize, totalsX, totalsWidth, textTop, "right");
+            if (row.valueText) drawLine(page, single(row.valueText, row.font, row.textSize), row.textSize, totalsX, totalsWidth, textTop, "right");
             rowTop -= row.height + rowGap;
         }
     }

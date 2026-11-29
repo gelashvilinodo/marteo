@@ -1,8 +1,10 @@
 import { isInvoicePaper, type InvoicePaper } from "@/lib/orders/invoice-paper";
+import { isInvoiceType, type InvoiceType } from "@/lib/orders/invoice-type";
 
 export type InvoicePhoneMode = "ACCOUNT" | "CUSTOM" | "OFF";
 
 export type InvoiceSettings = {
+    type: InvoiceType;
     paper: InvoicePaper;
     phoneMode: InvoicePhoneMode;
     customPhone: string | null;
@@ -15,7 +17,7 @@ export function isInvoicePhoneMode(value: unknown): value is InvoicePhoneMode {
 }
 
 export class InvoiceSettingsError extends Error {
-    constructor(message: string, public field: "paper" | "phone" | "form" = "form") {
+    constructor(message: string, public field: "type" | "paper" | "phone" | "form" = "form") {
         super(message);
         this.name = "InvoiceSettingsError";
     }
@@ -32,9 +34,10 @@ function readPhone(value: unknown): string {
     return normalized;
 }
 
-export function validateInvoiceSettings(value: unknown): { paper: InvoicePaper; phoneMode: InvoicePhoneMode; customPhone: string | null } {
+export function validateInvoiceSettings(value: unknown): { type: InvoiceType; paper: InvoicePaper; phoneMode: InvoicePhoneMode; customPhone: string | null } {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new InvoiceSettingsError("მონაცემების ფორმატი არასწორია.");
     const input = value as Record<string, unknown>;
+    if (!isInvoiceType(input.type)) throw new InvoiceSettingsError("აირჩიეთ ინვოისის ტიპი.", "type");
     if (!isInvoicePaper(input.paper)) throw new InvoiceSettingsError("აირჩიეთ ინვოისის ზომა.", "paper");
     if (!isInvoicePhoneMode(input.phoneMode)) throw new InvoiceSettingsError("აირჩიეთ, რომელი ნომერი გამოჩნდეს ინვოისზე.", "phone");
     // სხვა ნომერი ინახება მაშინაც, როცა სხვა ვარიანტია არჩეული, რომ დაბრუნებისას თავიდან აკრეფა არ დასჭირდეს.
@@ -43,5 +46,5 @@ export function validateInvoiceSettings(value: unknown): { paper: InvoicePaper; 
         : typeof input.customPhone === "string" && input.customPhone.trim()
             ? (() => { try { return readPhone(input.customPhone); } catch { return null; } })()
             : null;
-    return { paper: input.paper, phoneMode: input.phoneMode, customPhone };
+    return { type: input.type, paper: input.paper, phoneMode: input.phoneMode, customPhone };
 }

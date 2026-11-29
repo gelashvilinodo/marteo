@@ -8,7 +8,7 @@ import { readInvoiceSettings } from "@/lib/business/invoice-settings-server";
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
-// ინვოისის პარამეტრები: ნაგულისხმევი ზომა და ინვოისზე ნაჩვენები ნომერი.
+// ინვოისის პარამეტრები: ტიპი, ნაგულისხმევი ზომა და ინვოისზე ნაჩვენები ნომერი.
 async function patch(request: Request) {
     const accessDenied = await apiAccessDenied("OWNER", "edit"); if (accessDenied) return accessDenied;
     const businessId = (await getPgDashboardContext())!.membership!.businessId;
@@ -24,7 +24,7 @@ async function patch(request: Request) {
         // updatedAt არ იცვლება: ის ბიზნესის ძირითადი ფორმის ვერსიაა და აქ შენახვამ იქ კონფლიქტი არ უნდა გამოიწვიოს.
         await db.$executeRaw`
             UPDATE "Business"
-            SET "invoicePaper" = ${input.paper}, "invoicePhoneMode" = ${input.phoneMode}, "invoicePhone" = ${input.customPhone}
+            SET "invoiceType" = ${input.type}, "invoicePaper" = ${input.paper}, "invoicePhoneMode" = ${input.phoneMode}, "invoicePhone" = ${input.customPhone}
             WHERE "id" = ${businessId}
         `;
         return json({ success: true, settings: await readInvoiceSettings(db, businessId) });

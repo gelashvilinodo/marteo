@@ -43,6 +43,7 @@ async function getPublicOrder(token: string) {
                 createdAt: true,
                 status: true,
                 paymentStatus: true,
+                invoiceType: true,
                 courierFee: true,stockReturnedAt:true,fulfillmentCycle:true,
                 returns:{where:{status:"RECEIVED"},select:{fulfillmentCycle:true,items:{select:{orderItemId:true,quantity:true}}}},
                 business: { select: { name: true, logoUrl: true, phone: true, email: true } },
@@ -97,6 +98,10 @@ export default async function PublicOrderPage({ params }: { params: Promise<{ to
         0,
     );
 
+    // ფასების გარეშე შეკვეთაზე ეს გვერდიც ინვოისს ემთხვევა: ფასი არსად ჩანს,
+    // მხოლოდ ის, გადახდილია თუ რამდენია გადასახდელი.
+    const priced = order.invoiceType !== "NO_PRICES";
+
     return <main className="min-h-dvh bg-background px-4 py-6 text-text-primary sm:py-10">
         <div className="mx-auto max-w-2xl space-y-4">
             <header className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
@@ -137,13 +142,22 @@ export default async function PublicOrderPage({ params }: { params: Promise<{ to
                             <h3 className="break-words text-sm font-medium">{item.name}</h3>
                             {item.condition === "DEFECTIVE" && <span className="mt-1 inline-block rounded-md bg-warning/10 px-2 py-1 text-xs text-warning">წუნდებული</span>}
                             {(item.color || item.size) && <p className="mt-1 break-words text-xs text-text-secondary">{[item.color, item.size].filter(Boolean).join(" · ")}</p>}
-                            <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm tabular-nums"><span className="text-text-secondary">{item.unit!=="PCS"?quantityLabel(item.quantity,item.unit):item.quantity} × {money(item.unitPrice)}</span><span className="font-semibold">{money(item.unitPrice.mul(item.quantity).toDecimalPlaces(2))}</span></div>
+                            {priced
+                                ? <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm tabular-nums"><span className="text-text-secondary">{item.unit!=="PCS"?quantityLabel(item.quantity,item.unit):item.quantity} × {money(item.unitPrice)}</span><span className="font-semibold">{money(item.unitPrice.mul(item.quantity).toDecimalPlaces(2))}</span></div>
+                                : <p className="mt-2 text-sm tabular-nums text-text-secondary">რაოდენობა: {item.unit!=="PCS"?quantityLabel(item.quantity,item.unit):item.quantity}</p>}
                         </div>
                     </li>)}
                 </ul>
             </section>
 
-            <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6" aria-labelledby="public-payment-heading">
+            {!priced && order.paymentStatus !== "UNKNOWN" && <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6" aria-labelledby="public-payment-heading">
+                <h2 id="public-payment-heading" className="flex items-center gap-2 font-semibold"><Icon icon="solar:wallet-linear" className="h-5 w-5 text-accent" />გადახდა</h2>
+                {remaining.greaterThan(0)
+                    ? <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 text-lg font-semibold"><span>გადასახდელი</span><span className="tabular-nums">{money(remaining)}</span></div>
+                    : <p className="mt-4 flex items-center gap-2 text-lg font-semibold text-success"><Icon icon="solar:check-circle-linear" className="h-6 w-6 shrink-0" />გადახდილია</p>}
+            </section>}
+
+            {priced && <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6" aria-labelledby="public-payment-heading">
                 <h2 id="public-payment-heading" className="flex items-center gap-2 font-semibold"><Icon icon="solar:wallet-linear" className="h-5 w-5 text-accent" />თანხის შეჯამება</h2>
                 <dl className="mt-4 space-y-3 text-sm">
                     <div className="flex justify-between gap-3"><dt className="text-text-secondary">პროდუქტები</dt><dd className="tabular-nums">{money(productsTotal)}</dd></div>
@@ -182,7 +196,7 @@ export default async function PublicOrderPage({ params }: { params: Promise<{ to
                         )}
                 </dl>
                 <p className="mt-4 rounded-xl bg-background px-3 py-2 text-sm text-text-secondary">{paymentLabels[order.paymentStatus]}</p>
-            </section>
+            </section>}
             <p className="px-2 text-center text-xs text-text-secondary">კითხვების შემთხვევაში დაუკავშირდით მაღაზიას.</p>
             <footer className="pt-2 text-center text-xs text-text-secondary">შექმნილია MARTEO-ს დახმარებით</footer>
         </div>

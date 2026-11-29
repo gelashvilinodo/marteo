@@ -148,6 +148,7 @@ export async function saveOrder(raw: unknown) {
                     },
                     select: {
                         nextOrderNumber: true,
+                        invoiceType: true,
                     },
                 });
 
@@ -182,6 +183,8 @@ export async function saveOrder(raw: unknown) {
                         status: data.status,
                         paymentStatus,
                         courierFee: data.courierFee,
+                        // ტიპი შეკვეთაზე ინახება: პარამეტრის შეცვლა ძველ ინვოისებს არ ეხება.
+                        invoiceType: business.invoiceType,
                     },
                     select: {
                         id: true,

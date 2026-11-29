@@ -2,6 +2,7 @@ import { Decimal } from "@prisma/client-runtime-utils";
 import type { createPgReader } from "@/lib/database/pg-reader";
 import type { OrderInvoiceData } from "./invoice-types";
 import { isInvoicePaper } from "./invoice-paper";
+import { isInvoiceType } from "./invoice-type";
 
 type InvoiceOrderRow = {
     id: string;
@@ -21,6 +22,7 @@ type InvoiceOrderRow = {
     invoiceVersion: number;
     lastPrintedInvoiceVersion: number | null;
     invoicePrintedAt: Date | null;
+    invoiceType: string;
     business: OrderInvoiceData["business"];
     defaultPaper: string;
     items: Array<{
@@ -54,7 +56,7 @@ export async function getInvoiceOrders(
             o."recipientFirstName", o."recipientLastName", o."recipientPhone",
             o."shippingAddress", o."notes", o."courierFee"::text AS "courierFee",
             o."stockReturnedAt", o."fulfillmentCycle", o."publicAccessToken",
-            o."invoiceVersion", o."lastPrintedInvoiceVersion", o."invoicePrintedAt",
+            o."invoiceVersion", o."lastPrintedInvoiceVersion", o."invoicePrintedAt", o."invoiceType",
             jsonb_build_object(
                 'name', b."name", 'logoUrl', b."logoUrl",
                 'phone', CASE b."invoicePhoneMode"
@@ -109,6 +111,7 @@ export async function getInvoiceOrders(
         id,
         order: {
             ...row,
+            invoiceType: isInvoiceType(row.invoiceType) ? row.invoiceType : "PRICED" as const,
             defaultPaper: isInvoicePaper(row.defaultPaper) ? row.defaultPaper : "a4" as const,
             courierFee: new Decimal(row.courierFee),
             paidAmount: new Decimal(row.paidAmount),

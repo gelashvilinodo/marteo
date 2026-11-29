@@ -1,7 +1,10 @@
 import type { InvoicePaper } from "./invoice-paper";
+import type { InvoiceType } from "./invoice-type";
 
 export type OrderInvoiceData = {
     number: number | null;
+    // შეკვეთაზე შენახული ტიპი: ფასებით ან ფასების გარეშე.
+    type: InvoiceType;
     createdAt: string;
     notes: string;
     status: "PROCESSING" | "SHIPPED" | "COMPLETED" | "CANCELED" | "RETURNED";

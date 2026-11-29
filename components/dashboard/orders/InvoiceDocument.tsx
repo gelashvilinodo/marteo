@@ -2,17 +2,11 @@ import { quantityLabel } from "@/lib/orders/quantity";
 import Image from "next/image";
 import type { OrderInvoiceData } from "@/lib/orders/invoice-types";
 import { productThumbnailUrl } from "@/lib/images/product-thumbnail-url";
+import { INVOICE_PAID_LABEL, invoicePaymentLabel, invoiceSummary } from "@/lib/orders/invoice-summary";
 
 import type { InvoicePaper } from "@/lib/orders/invoice-paper";
 export { isInvoicePaper, type InvoicePaper } from "@/lib/orders/invoice-paper";
 const statuses = { PROCESSING: "მუშავდება", SHIPPED: "გაგზავნილი", COMPLETED: "დასრულებული", RETURNED: "დაბრუნებული", CANCELED: "გაუქმებული" };
-const payments = {
-    PAID: "გადახდილი",
-    UNPAID: "გადასახდელი",
-    PARTIALLY_PAID: "ნაწილობრივ გადახდილი",
-    COURIER_ONLY_PAID: "მხოლოდ კურიერის საფასურია გადახდილი",
-    UNKNOWN: "გადახდა დაუზუსტებელია",
-};
 function date(value: string) {
     const d = new Date(new Date(value).getTime() + 4 * 60 * 60 * 1000);
     return `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
@@ -20,9 +14,11 @@ function date(value: string) {
 
 export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: OrderInvoiceData; paper?: InvoicePaper }) {
     const thermal = paper === "58mm" || paper === "80mm";
-    const fullyPaid =
-        invoice.paymentStatus === "PAID" &&
-        Number(invoice.remainingAmount) === 0;
+    // ფასების გარეშე ინვოისზე ფასი არსად ჩანს, მხოლოდ გადასახდელი თანხა (თუ არის).
+    const priced = invoice.type !== "NO_PRICES";
+    const summary = invoiceSummary(invoice);
+    const paymentLabel = invoicePaymentLabel(invoice);
+    const fullyPaid = summary.status?.label === INVOICE_PAID_LABEL;
     return <article className="invoice-document" data-paper={paper}>
         <style>{`
             .invoice-document { color:#111; background:#fff; font-family:FiraGO,Arial,sans-serif; width:100%; font-size:12px; line-height:1.5; }
@@ -57,7 +53,8 @@ export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: Or
             .invoice-document .invoice-totals div { display:flex; justify-content:space-between; gap:12px; margin:5px 0; }
             .invoice-document .invoice-grand-total { border-top:1px solid #bbb; padding-top:7px; font-weight:400; }
             .invoice-document .invoice-paid-status { font-weight:700; color:#000; }
-            .invoice-document .invoice-totals .invoice-paid-total { font-size:15px; font-weight:700; color:#000; }
+            .invoice-document .invoice-totals .invoice-big-status { margin-top:10px; font-size:22px; line-height:1.3; font-weight:700; color:#000; align-items:baseline; }
+            .invoice-document .invoice-totals .invoice-big-status dd { margin:0; white-space:nowrap; }
             .invoice-document .invoice-qr { text-align:center; flex-shrink:0; }
             .invoice-document .invoice-qr img { width:32mm; height:32mm; }
             .invoice-document .invoice-qr p { font-size:10px; }
@@ -74,6 +71,8 @@ export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: Or
             .invoice-document .invoice-thermal-line { display:flex; justify-content:space-between; gap:8px; margin-top:3px; font-variant-numeric:tabular-nums; }
             .invoice-document[data-paper="80mm"] .invoice-bottom,.invoice-document[data-paper="58mm"] .invoice-bottom { flex-direction:column-reverse; align-items:center; gap:10px; margin-top:10px; }
             .invoice-document[data-paper="80mm"] .invoice-totals,.invoice-document[data-paper="58mm"] .invoice-totals { max-width:none; }
+            .invoice-document[data-paper="80mm"] .invoice-totals .invoice-big-status { font-size:20px; }
+            .invoice-document[data-paper="58mm"] .invoice-totals .invoice-big-status { font-size:17px; }
             .invoice-document[data-paper="100x150"] {
     width:94mm;
     font-size:11px;
@@ -147,8 +146,9 @@ export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: Or
     font-size:inherit;
 }
 
-.invoice-document[data-paper="100x150"] .invoice-paid-total {
-    font-size:13px;
+.invoice-document[data-paper="100x150"] .invoice-totals .invoice-big-status {
+    margin-top:6px;
+    font-size:18px;
 }
 
 .invoice-document[data-paper="100x150"] .invoice-footer {
@@ -213,14 +213,13 @@ export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: Or
             )}
 
             <p>
-                {statuses[invoice.status]} ·{" "}
-                <span
-                    className={
-                        fullyPaid ? "invoice-paid-status" : undefined
-                    }
-                >
-                    {payments[invoice.paymentStatus]}
-                </span>
+                {statuses[invoice.status]}
+                {paymentLabel && <>
+                    {" · "}
+                    <span className={fullyPaid ? "invoice-paid-status" : undefined}>
+                        {paymentLabel}
+                    </span>
+                </>}
             </p>
         </div>
         {invoice.notes && (
@@ -261,10 +260,14 @@ export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: Or
                         </div>
 
                         <div className="invoice-thermal-line">
-                            <span>
-                                {item.unit&&item.unit!=="PCS"?quantityLabel(item.quantity,item.unit):item.quantity} × {item.unitPrice} ₾
-                            </span>
-                            <strong>{item.total} ₾</strong>
+                            {priced ? <>
+                                <span>
+                                    {item.unit&&item.unit!=="PCS"?quantityLabel(item.quantity,item.unit):item.quantity} × {item.unitPrice} ₾
+                                </span>
+                                <strong>{item.total} ₾</strong>
+                            </> : <span>
+                                რაოდ.: {item.unit&&item.unit!=="PCS"?quantityLabel(item.quantity,item.unit):item.quantity}
+                            </span>}
                         </div>
                     </div>
                 ))}
@@ -273,14 +276,16 @@ export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: Or
             <table>
                 <thead>
                     <tr>
-                        <th style={{ width: "46%" }}>პროდუქტი</th>
-                        <th style={{ width: "12%" }}>რაოდ.</th>
-                        <th className="invoice-right" style={{ width: "20%" }}>
-                            ფასი ₾
-                        </th>
-                        <th className="invoice-right" style={{ width: "22%" }}>
-                            ჯამი ₾
-                        </th>
+                        <th style={{ width: priced ? "46%" : "80%" }}>პროდუქტი</th>
+                        <th className={priced ? undefined : "invoice-right"} style={{ width: priced ? "12%" : "20%" }}>რაოდ.</th>
+                        {priced && <>
+                            <th className="invoice-right" style={{ width: "20%" }}>
+                                ფასი ₾
+                            </th>
+                            <th className="invoice-right" style={{ width: "22%" }}>
+                                ჯამი ₾
+                            </th>
+                        </>}
                     </tr>
                 </thead>
 
@@ -316,9 +321,11 @@ export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: Or
                                 </div>
                             </td>
 
-                            <td>{item.unit&&item.unit!=="PCS"?quantityLabel(item.quantity,item.unit):item.quantity}</td>
-                            <td className="invoice-right">{item.unitPrice}</td>
-                            <td className="invoice-right">{item.total}</td>
+                            <td className={priced ? undefined : "invoice-right"}>{item.unit&&item.unit!=="PCS"?quantityLabel(item.quantity,item.unit):item.quantity}</td>
+                            {priced && <>
+                                <td className="invoice-right">{item.unitPrice}</td>
+                                <td className="invoice-right">{item.total}</td>
+                            </>}
                         </tr>
                     ))}
                 </tbody>
@@ -326,40 +333,22 @@ export default function InvoiceDocument({ invoice, paper = "a4" }: { invoice: Or
         )}
         <div className="invoice-bottom">
             {invoice.qrDataUrl && <div className="invoice-qr"><Image src={invoice.qrDataUrl} alt="შეკვეთის გვერდის QR კოდი" width={128} height={128} unoptimized loading="eager" /><p>შეკვეთის დეტალების ნახვა</p></div>}
-            <dl className="invoice-totals">
-                {[
-                    ["პროდუქტები", invoice.productsTotal],
-                    ["მიწოდება", invoice.courierFee],
-                    ["სულ", invoice.total],
-                    ...(invoice.paymentStatus === "UNKNOWN"
-                        ? []
-                        : [
-                            ["გადახდილი", invoice.paidAmount],
-                            ...(Number(invoice.remainingAmount) > 0
-                                ? [["დარჩენილი", invoice.remainingAmount]]
-                                : []),
-                            ...(Number(invoice.refundDue) > 0
-                                ? [["დასაბრუნებელი", invoice.refundDue]]
-                                : []),
-                        ]),
-                ].map(([label, value]) => (
-                    <div
-                        key={label}
-                        className={
-                            label === "გადახდილი" && fullyPaid
-                                ? "invoice-paid-total"
-                                : label === "სულ"
-                                    ? "invoice-grand-total"
-                                    : ""
-                        }
-                    >
-                        <dt>{label}</dt>
-                        <dd className="invoice-right">
-                            {value} ₾
-                        </dd>
+            {(summary.rows.length > 0 || summary.status) && <dl className="invoice-totals">
+                {summary.rows.map(row => (
+                    <div key={row.label} className={row.grand ? "invoice-grand-total" : undefined}>
+                        <dt>{row.label}</dt>
+                        <dd className="invoice-right">{row.value} ₾</dd>
                     </div>
                 ))}
-            </dl>
+                {summary.status && (
+                    <div className="invoice-big-status">
+                        <dt>{summary.status.label}</dt>
+                        {summary.status.amount !== null && (
+                            <dd className="invoice-right">{summary.status.amount} ₾</dd>
+                        )}
+                    </div>
+                )}
+            </dl>}
         </div>
         <p className="invoice-footer">შექმნილია MARTEO-ს დახმარებით</p>
     </article>;
