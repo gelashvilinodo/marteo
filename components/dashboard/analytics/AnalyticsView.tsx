@@ -20,6 +20,16 @@ import { CornerCrown } from "@/components/dashboard/plan/PlanCrown";
 
 function displayDate(value: string) { return value.split("-").reverse().join("."); }
 
+// Average per day over the days of the period that have already started (Tbilisi time).
+function dailyAverage(total: string | null, from: string, to: string) {
+    if (total === null) return null;
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tbilisi" }).format(new Date());
+    const end = to < today ? to : today;
+    const days = Math.round((Date.parse(end) - Date.parse(from)) / 86_400_000) + 1;
+    if (!Number.isFinite(days) || days < 1) return null;
+    return (Number(total) / days).toFixed(2);
+}
+
 export default function AnalyticsView({ initialSnapshot, businessId, showTour = false }: { initialSnapshot: AnalyticsSnapshot; businessId: string; showTour?: boolean }) {
     const tour = useTour("analytics", showTour);
     const { allows, guard } = usePlan();
@@ -89,7 +99,7 @@ export default function AnalyticsView({ initialSnapshot, businessId, showTour = 
             value: data.sales,
             icon: "solar:cart-large-2-linear",
             tone: "bg-accent/10 text-accent",
-            description: "პროდუქტების გაყიდვები, დაბრუნებებისა და შესწორებების გათვალისწინებით",
+            description: "დაბრუნებების გათვალისწინებით",
         },
         {
             title: "თვითღირებულება",
@@ -97,22 +107,22 @@ export default function AnalyticsView({ initialSnapshot, businessId, showTour = 
             icon: "solar:box-linear",
             tone: "bg-warning/10 text-warning",
             description: data.incompleteEntries > 0
-                ? "ჯამი არასრულია - ზოგი თვითღირებულება დასაზუსტებელია"
-                : "გაყიდულ ნივთებზე აღრიცხული თვითღირებულება",
+                ? "ზოგი ღირებულება ჯერ აკლია"
+                : "გაყიდული ნივთების ღირებულება",
         },
         {
             title: "მთლიანი მოგება",
             value: data.grossProfit,
             icon: "solar:chart-square-linear",
             tone: "bg-accent/10 text-accent",
-            description: data.profitReady ? "გაყიდვები − გაყიდულის თვითღირებულება" : "სრული თვითღირებულება დასაზუსტებელია",
+            description: data.profitReady ? "გაყიდვებს გამოკლებული თვითღირებულება" : "თვითღირებულება დასაზუსტებელია",
         },
         {
             title: "სხვა ხარჯები",
             value: data.recordedExpenses,
             icon: "solar:bill-list-linear",
             tone: "bg-danger/10 text-danger",
-            description: "ცალკე აღრიცხული ხარჯები",
+            description: "ცალკე დამატებული ხარჯები",
         },
         {
             title: data.profitReady ? "სუფთა მოგება" : "დათვლილი ნაწილის შედეგი",
@@ -120,8 +130,9 @@ export default function AnalyticsView({ initialSnapshot, businessId, showTour = 
             icon: "solar:chart-2-linear",
             tone: "bg-success/10 text-success",
             description: data.profitReady
-                ? "აღრიცხული გაყიდვები − თვითღირებულება − სხვა ხარჯები"
-                : "სრული მოგება უცნობია - ნაჩვენებია დათვლილი ნაწილის შედეგი, სხვა ხარჯების გამოკლებით",
+                ? "მთლიან მოგებას გამოკლებული სხვა ხარჯები"
+                : "ნაწილობრივი შედეგი - ზოგი ღირებულება აკლია",
+            dailyAverage: dailyAverage(data.profit ?? data.partialProfit, data.from, data.to),
         },
     ];
 
@@ -185,6 +196,13 @@ export default function AnalyticsView({ initialSnapshot, businessId, showTour = 
                             <p className="mt-2 text-xs text-text-secondary">
                                 {card.description}
                             </p>
+
+                            {card.dailyAverage != null && (
+                                <p className="mt-2 border-t border-border pt-2 text-xs text-text-secondary">
+                                    დღიური საშუალო:{" "}
+                                    <span className="font-semibold tabular-nums text-text-primary">{card.dailyAverage} ₾</span>
+                                </p>
+                            )}
                         </section>
                     ))}
                 </div>
