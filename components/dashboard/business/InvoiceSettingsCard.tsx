@@ -82,7 +82,7 @@ export default function InvoiceSettingsCard({ initial }: { initial: InvoiceSetti
 
         <fieldset className="mt-4 min-w-0" disabled={busy}>
             <legend className="text-sm font-medium text-text-primary">ინვოისის ტიპი</legend>
-            <p className="mt-1 text-xs text-text-secondary">ვრცელდება ახალ შეკვეთებზე. უკვე შექმნილი შეკვეთების ინვოისი არ იცვლება.</p>
+            <p className="mt-1 text-xs text-text-secondary">ვრცელდება ყველა შეკვეთაზე, რომლის ინვოისიც ჯერ არ დაბეჭდილა ან PDF-ად არ გადმოწერილა. დაბეჭდილი ინვოისი არ იცვლება.</p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {types.map(option => <label key={option.value} className={choiceClass(type === option.value)}>
                     <input type="radio" name={`${id}-type`} value={option.value} checked={type === option.value}

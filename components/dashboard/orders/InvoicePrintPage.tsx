@@ -8,6 +8,7 @@ import InvoicePreview from "./InvoicePreview";
 import { prepareInvoiceQr } from "@/lib/orders/prepare-invoice-qr-client";
 import { invoiceImageTimeout, waitForInvoiceImages } from "@/lib/orders/wait-for-invoice-image";
 import { formatTbilisiDateTime } from "@/lib/tbilisi-date-time";
+import { lockPrintedInvoiceTypes } from "@/lib/orders/lock-invoice-type-client";
 
 export default function InvoicePrintPage({ orderId, initialPaper }: { orderId: string; initialPaper: InvoicePaper }) {
     const [paper, setPaper] = useState(initialPaper);
@@ -216,6 +217,7 @@ export default function InvoicePrintPage({ orderId, initialPaper }: { orderId: s
         setError("");
 
         try {
+            lockPrintedInvoiceTypes([{ id: orderId, invoice }]);
             window.print();
             setConfirmPrompt(true);
         } catch {
@@ -233,6 +235,7 @@ export default function InvoicePrintPage({ orderId, initialPaper }: { orderId: s
         downloadInFlight.current = true;
         setDownloading(true);
         setError("");
+        lockPrintedInvoiceTypes([{ id: orderId, invoice }]);
 
         try {
             const { createInvoicePdf } = await (typeof window !== "undefined" ? import(

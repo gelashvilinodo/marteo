@@ -1,3 +1,4 @@
+import { lockInvoiceTypes } from "@/lib/orders/lock-invoice-type";
 import { costSafeJson } from "@/lib/business/redact-costs";
 import { apiAccessDenied } from "@/lib/business/access";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -73,6 +74,8 @@ export async function POST(request: Request) {
             missing = failedIds.filter(id => !existingIds.has(id));
         }
 
+        // თუ ბეჭდვამ ტიპი ვერ ჩაკეტა (მაგ. კავშირი გაწყდა), მონიშვნისას მაინც ჩაიკეტოს.
+        await lockInvoiceTypes(db, membership.businessId, confirmed.map(id => ({ id })));
         return costSafeJson({ success: true, printedAt: printedAt.toISOString(), confirmed, changed, missing });
     } catch (cause: unknown) {
         console.error("Batch invoice print confirmation failed", cause instanceof Error ? cause.name : "UnknownError");

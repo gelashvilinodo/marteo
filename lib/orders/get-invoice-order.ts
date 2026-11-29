@@ -22,7 +22,7 @@ type InvoiceOrderRow = {
     invoiceVersion: number;
     lastPrintedInvoiceVersion: number | null;
     invoicePrintedAt: Date | null;
-    invoiceType: string;
+    invoiceType: string | null;
     business: OrderInvoiceData["business"];
     defaultPaper: string;
     items: Array<{
@@ -56,7 +56,9 @@ export async function getInvoiceOrders(
             o."recipientFirstName", o."recipientLastName", o."recipientPhone",
             o."shippingAddress", o."notes", o."courierFee"::text AS "courierFee",
             o."stockReturnedAt", o."fulfillmentCycle", o."publicAccessToken",
-            o."invoiceVersion", o."lastPrintedInvoiceVersion", o."invoicePrintedAt", o."invoiceType",
+            o."invoiceVersion", o."lastPrintedInvoiceVersion", o."invoicePrintedAt",
+            -- დაბეჭდვამდე ტიპი ბიზნესის მიმდინარე პარამეტრიდან მოდის.
+            COALESCE(o."invoiceType", b."invoiceType") AS "invoiceType",
             jsonb_build_object(
                 'name', b."name", 'logoUrl', b."logoUrl",
                 'phone', CASE b."invoicePhoneMode"

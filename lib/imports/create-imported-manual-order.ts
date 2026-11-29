@@ -212,7 +212,7 @@ export async function createImportedManualOrders(input: {
     const business = await tx.business.update({
         where: { id: businessId },
         data: { nextOrderNumber: { increment: checked.length } },
-        select: { nextOrderNumber: true, invoiceType: true },
+        select: { nextOrderNumber: true },
     });
 
     const firstNumber =
@@ -245,7 +245,6 @@ export async function createImportedManualOrders(input: {
                 analyticsPendingCost: order.analyticsPendingCost,
                 courierFee: new Prisma.Decimal(order.data.totals.courierFee),
                 createdAt: order.createdAt,
-                invoiceType: business.invoiceType,
             })),
         });
 

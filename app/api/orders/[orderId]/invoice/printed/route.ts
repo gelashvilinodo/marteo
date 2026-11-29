@@ -1,3 +1,4 @@
+import { lockInvoiceTypes } from "@/lib/orders/lock-invoice-type";
 import { costSafeJson } from "@/lib/business/redact-costs";
 import { apiAccessDenied } from "@/lib/business/access";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -40,6 +41,8 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
                 ? "ინვოისი შეიცვალა. განაახლეთ გვერდი და დაბეჭდეთ ახალი ვერსია."
                 : "შეკვეთა ვერ მოიძებნა." }, order ? 409 : 404);
         }
+        // თუ ბეჭდვამ ტიპი ვერ ჩაკეტა (მაგ. კავშირი გაწყდა), მონიშვნისას მაინც ჩაიკეტოს.
+        await lockInvoiceTypes(prisma, membership.businessId, [{ id: orderId }]);
         return costSafeJson({ success: true, printedAt: printedAt.toISOString(), version });
     } catch (cause: unknown) {
         console.error("Invoice print confirmation failed", cause instanceof Error ? cause.name : "UnknownError");

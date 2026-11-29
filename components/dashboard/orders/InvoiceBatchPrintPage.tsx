@@ -8,6 +8,7 @@ import { loadInvoiceBatches } from "@/lib/orders/load-invoice-batches";
 import { prepareInvoiceQr } from "@/lib/orders/prepare-invoice-qr-client";
 import InvoicePreview from "./InvoicePreview";
 import { invoiceImageTimeout, waitForInvoiceImages } from "@/lib/orders/wait-for-invoice-image";
+import { lockPrintedInvoiceTypes } from "@/lib/orders/lock-invoice-type-client";
 
 const EMPTY_IDS: string[] = [];
 type Entry = { id: string; invoice: OrderInvoiceData };
@@ -209,6 +210,7 @@ export default function InvoiceBatchPrintPage({ ids = EMPTY_IDS, mode, selection
         setBusy(true);
         setError("");
         setPdfProgress("PDF მზადდება…");
+        lockPrintedInvoiceTypes(entries);
 
         try {
             const [{ createInvoicePdf }, { PDFDocument }] =
@@ -310,6 +312,7 @@ export default function InvoiceBatchPrintPage({ ids = EMPTY_IDS, mode, selection
         setError("");
 
         try {
+            lockPrintedInvoiceTypes(entries);
             window.print();
             setPrompt(true);
         } catch {

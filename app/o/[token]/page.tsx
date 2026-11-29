@@ -46,7 +46,7 @@ async function getPublicOrder(token: string) {
                 invoiceType: true,
                 courierFee: true,stockReturnedAt:true,fulfillmentCycle:true,
                 returns:{where:{status:"RECEIVED"},select:{fulfillmentCycle:true,items:{select:{orderItemId:true,quantity:true}}}},
-                business: { select: { name: true, logoUrl: true, phone: true, email: true } },
+                business: { select: { name: true, logoUrl: true, phone: true, email: true, invoiceType: true } },
                 items: {
                     where: { isActive: true },
                     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -100,7 +100,8 @@ export default async function PublicOrderPage({ params }: { params: Promise<{ to
 
     // ფასების გარეშე შეკვეთაზე ეს გვერდიც ინვოისს ემთხვევა: ფასი არსად ჩანს,
     // მხოლოდ ის, გადახდილია თუ რამდენია გადასახდელი.
-    const priced = order.invoiceType !== "NO_PRICES";
+    // დაბეჭდვამდე ტიპი ბიზნესის მიმდინარე პარამეტრიდან მოდის, როგორც ინვოისზე.
+    const priced = (order.invoiceType ?? order.business.invoiceType) !== "NO_PRICES";
 
     return <main className="min-h-dvh bg-background px-4 py-6 text-text-primary sm:py-10">
         <div className="mx-auto max-w-2xl space-y-4">

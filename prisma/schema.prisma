@@ -552,8 +552,9 @@ model Order {
   invoiceVersion            Int           @default(1)
   lastPrintedInvoiceVersion Int?
   invoicePrintedAt          DateTime?
-  /// ინვოისის ტიპი შექმნის მომენტში (PRICED | NO_PRICES), ბიზნესის პარამეტრიდან.
-  invoiceType               String        @default("PRICED")
+  /// ინვოისის ტიპი (PRICED | NO_PRICES). NULL — ბიზნესის პარამეტრს მიჰყვება; ივსება
+  /// პირველ ბეჭდვაზე, PDF-ის გადმოწერაზე ან დაბეჭდილად მონიშვნაზე და მერე აღარ იცვლება.
+  invoiceType               String?
   /// 7+ დღის დაუსრულებელ შეკვეთაზე პუში ერთხელ იგზავნება: გაგზავნისას ივსება.
   staleNotifiedAt           DateTime?
   /// დაგეგმილი გაგზავნის დღე (მხოლოდ თარიღი, თბილისის დროით). ცარიელი = ჩვეულებრივი შეკვეთა.
