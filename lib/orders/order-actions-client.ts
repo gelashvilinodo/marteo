@@ -40,28 +40,3 @@ export async function sendOrderAction(
         }
     }
 }
-export async function deleteSelectedOrders(targets: Array<{ id: string; expectedVersion: number; stockReturned?: boolean }>, onResult?: (result: { id: string; success: boolean; message?: string }) => void, signal?: AbortSignal) {
-    const results: Array<{ id: string; success: boolean; message?: string }> = [];
-    for (const target of targets) {
-        if (signal?.aborted) break;
-        try {
-            await sendOrderAction(
-                target.id,
-                "delete",
-                {
-                    expectedVersion: target.expectedVersion,
-                    confirmDeletion: true,
-                    mode: target.stockReturned === true
-                        ? "RECEIVED"
-                        : undefined,
-                },
-                signal,
-            );
-            const result = { id: target.id, success: true }; results.push(result); onResult?.(result);
-        } catch (cause: unknown) {
-            const result = { id: target.id, success: false, message: cause instanceof Error ? cause.message : "წაშლა ვერ შესრულდა." };
-            results.push(result); onResult?.(result);
-        }
-    }
-    return results;
-}

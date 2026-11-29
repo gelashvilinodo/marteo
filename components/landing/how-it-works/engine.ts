@@ -36,10 +36,6 @@ export function easeInOut(x: number) {
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
-export function easeOut(x: number) {
-    return 1 - Math.pow(1 - x, 3);
-}
-
 // ადამიანის ხელის მსგავსი მოძრაობა: სწრაფი აჩქარება, ნელი მიახლოება.
 export function easeHand(x: number) {
     return 0.4 * easeInOut(x) + 0.6 * (1 - Math.pow(1 - x, 4));

@@ -35,8 +35,3 @@ export function formatResetDay(iso: string) {
     const [, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tbilisi" }).format(new Date(iso)).split("-").map(Number);
     return `${day} ${MONTHS_DATIVE[month - 1]}`;
 }
-
-export function nextTbilisiMonthStart(now = new Date()) {
-    const [year, month] = tbilisiMonth(now).split("-").map(Number);
-    return new Date(`${new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 7)}-01T00:00:00+04:00`);
-}

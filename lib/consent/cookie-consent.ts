@@ -40,10 +40,6 @@ export function readConsentSnapshot() {
     }
 }
 
-export function readConsent() {
-    return parseConsent(readConsentSnapshot());
-}
-
 export function saveConsent(analytics: boolean) {
     const consent: CookieConsent = { analytics, decidedAt: new Date().toISOString(), version: CONSENT_VERSION };
 
