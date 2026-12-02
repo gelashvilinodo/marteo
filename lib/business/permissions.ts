@@ -64,6 +64,7 @@ export const DASHBOARD_SECTIONS: ReadonlyArray<{ path: string; need: SectionNeed
     { path: "/dashboard/plans", need: "OWNER" },
     { path: "/dashboard/notifications", need: "MEMBER" },
     { path: "/dashboard/help", need: "MEMBER" },
+    { path: "/dashboard/info", need: "MEMBER" },
     { path: "/dashboard/profile", need: "MEMBER" },
 ];
 

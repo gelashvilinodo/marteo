@@ -9,7 +9,7 @@ import CheckoutConsent from "@/components/plans/CheckoutConsent";
 import { daysLeft, formatDay } from "@/components/plans/billing-format";
 import { quoteForBusiness } from "@/lib/subscription/manage";
 import { planCard } from "@/lib/subscription/plan-catalog";
-import { INTERVAL_LABELS, PAID_TIERS, periodPrice, REFUND_WINDOW_DAYS, YEARLY_PAID_MONTHS, type BillingInterval, type PaidTier } from "@/lib/subscription/plans";
+import { INTERVAL_LABELS, PAID_TIERS, periodPrice, REFUND_SUMMARY, YEARLY_PAID_MONTHS, type BillingInterval, type PaidTier } from "@/lib/subscription/plans";
 
 export const metadata = { title: "გადახდა - MARTEO", robots: { index: false, follow: false } };
 
@@ -87,7 +87,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                             </ul>
                             <p className="mt-4 flex items-start gap-2 rounded-xl bg-background p-3 text-sm leading-6 text-text-secondary">
                                 <Icon icon="solar:refresh-circle-bold-duotone" className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-                                ბიზნესის პირველი შეძენიდან {REFUND_WINDOW_DAYS} დღის განმავლობაში შეგიძლიათ მოითხოვოთ თანხის დაბრუნება დახმარების ჩატში.
+                                {REFUND_SUMMARY}
                             </p>
                             <div className="mt-5"><CheckoutConsent amount={amount} plan={tier} interval={interval} /></div>
                         </section>

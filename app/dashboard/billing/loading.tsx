@@ -1,5 +1,5 @@
 import { SkeletonPage, SkeletonText as Text } from "@/components/plans/LoadingSkeleton";
-import { REFUND_WINDOW_DAYS } from "@/lib/subscription/plans";
+import { REFUND_SUMMARY } from "@/lib/subscription/plans";
 
 export default function Loading() {
     return <SkeletonPage>
@@ -33,7 +33,7 @@ export default function Loading() {
             <div className="mt-4 rounded-xl bg-background p-4 text-sm"><Text>გადახდა ჯერ არ ყოფილა. პირველი გადახდის შემდეგ აქ გამოჩნდება თარიღი, თანხა და პერიოდი.</Text></div>
         </section>
         <section className="grid gap-3 text-sm sm:grid-cols-2">{[
-            `ბიზნესის პირველი შეძენიდან ${REFUND_WINDOW_DAYS} დღის განმავლობაში თანხის დაბრუნება შეგიძლიათ მოითხოვოთ დახმარების ჩატში.`,
+            REFUND_SUMMARY,
             "გაუქმების შემდეგ თანხა აღარ ჩამოიჭრება, გეგმა კი გადახდილი თვის ბოლომდე მოქმედებს. მონაცემები შენახული რჩება.",
         ].map(text => <p key={text} className="flex items-start gap-2 rounded-2xl border border-border bg-surface p-4 leading-6"><span className="mt-0.5 h-5 w-5 shrink-0 rounded bg-text-secondary/10" /><span><Text>{text}</Text></span></p>)}</section>
     </SkeletonPage>;

@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { createPrismaClient } from "@/lib/prisma";
 import { getBillingOverview } from "@/lib/subscription/billing";
 import { readCheckoutResult } from "@/lib/subscription/bank";
-import { PLAN_ADJECTIVES, PLAN_LABELS, REFUND_WINDOW_DAYS, YEARLY_PAID_MONTHS, isPaidTier, periodPrice } from "@/lib/subscription/plans";
+import { PLAN_ADJECTIVES, PLAN_LABELS, REFUND_SUMMARY, YEARLY_PAID_MONTHS, isPaidTier, periodPrice } from "@/lib/subscription/plans";
 import { daysLeft, formatDay, LOCK_LABELS, PAYMENT_METHOD_LABELS, planTitle } from "@/components/plans/billing-format";
 import { CancelPlanButton } from "@/components/plans/PlanActions";
 import UsageMeter from "@/components/plans/UsageMeter";
@@ -155,7 +155,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <section className="grid gap-3 text-sm sm:grid-cols-2">
                         <p className="flex items-start gap-2 rounded-2xl border border-border bg-surface p-4 leading-6 text-text-secondary">
                             <Icon icon="solar:refresh-circle-linear" className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-                            ბიზნესის პირველი შეძენიდან {REFUND_WINDOW_DAYS} დღის განმავლობაში თანხის დაბრუნება შეგიძლიათ მოითხოვოთ დახმარების ჩატში.
+                            {REFUND_SUMMARY}
                         </p>
                         <p className="flex items-start gap-2 rounded-2xl border border-border bg-surface p-4 leading-6 text-text-secondary">
                             <Icon icon="solar:calendar-mark-linear" className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />

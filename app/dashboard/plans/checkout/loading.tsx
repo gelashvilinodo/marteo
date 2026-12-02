@@ -1,5 +1,5 @@
 import { SkeletonPage, SkeletonText as Text } from "@/components/plans/LoadingSkeleton";
-import { REFUND_WINDOW_DAYS } from "@/lib/subscription/plans";
+import { REFUND_SUMMARY } from "@/lib/subscription/plans";
 
 export default function Loading() {
     return <SkeletonPage narrow>
@@ -22,7 +22,7 @@ export default function Loading() {
             <section className="rounded-2xl border border-border bg-surface p-5">
                 <h2 className="font-semibold"><Text>გადახდის მეთოდი</Text></h2>
                 <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">{["ბარათი", "Apple Pay", "Google Pay", "დაცული გადახდა"].map(label => <li key={label} className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5"><span className="h-5 w-5 rounded bg-text-secondary/10" /><Text>{label}</Text></li>)}</ul>
-                <p className="mt-4 flex items-start gap-2 rounded-xl bg-background p-3 text-sm leading-6"><span className="mt-0.5 h-5 w-5 shrink-0 rounded bg-text-secondary/10" /><span><Text>ბიზნესის პირველი შეძენიდან {REFUND_WINDOW_DAYS} დღის განმავლობაში შეგიძლიათ მოითხოვოთ თანხის დაბრუნება დახმარების ჩატში.</Text></span></p>
+                <p className="mt-4 flex items-start gap-2 rounded-xl bg-background p-3 text-sm leading-6"><span className="mt-0.5 h-5 w-5 shrink-0 rounded bg-text-secondary/10" /><span><Text>{REFUND_SUMMARY}</Text></span></p>
                 <div className="mt-5 space-y-4">
                     <div className="flex items-start gap-3 text-sm leading-6"><span className="mt-1 h-4 w-4 shrink-0 rounded bg-text-secondary/10" /><span><Text>ვეთანხმები მომსახურების პირობებს და ყოველთვიურ ავტომატურ გადახდას. გაუქმება ნებისმიერ დროს შემიძლია.</Text></span></div>
                     <div className="min-h-12 w-full rounded-xl bg-text-secondary/10" />

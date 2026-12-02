@@ -4,25 +4,11 @@ import { Icon } from "@/components/shared/Icon";
 
 import Header from "@/components/landing/Header";
 import Footer from "@/components/landing/Footer";
+import { reflex, sunleon, webmint } from "@/lib/partners";
 
 export const metadata = {
     title: "პარტნიორები - MARTEO",
     description: "კომპანიები, რომლებთანაც ერთად ვქმნით და ვავითარებთ მართეოს.",
-};
-
-const webmint = {
-    url: "https://gelashvilinodo.github.io/webmint/",
-    tags: ["ბრენდინგი", "ვებსაიტები", "ვებ-აპლიკაციები", "მხარდაჭერა"],
-};
-
-const reflex = {
-    url: "https://www.facebook.com/profile.php?id=61574072720427",
-    tags: ["სოციალური მედია", "კრეატიული კამპანიები", "ციფრული რეკლამა", "სტრატეგია"],
-};
-
-const sunleon = {
-    url: "https://sunleonbags.com/",
-    tags: ["ჩანთები", "ონლაინ მაღაზია", "პრემიუმ ხარისხი"],
 };
 
 function PartnerTags({ tags }: { tags: string[] }) {
@@ -112,16 +98,13 @@ export default function PartnersPage() {
 
                     <div className="flex flex-col p-6 sm:p-10">
                         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-                            <Icon icon="solar:code-square-bold-duotone" className="h-4 w-4" />
-                            ტექნოლოგიური პარტნიორი
+                            <Icon icon={webmint.roleIcon} className="h-4 w-4" />
+                            {webmint.role}
                         </span>
                         <h2 id="partner-webmint" className="mt-4 text-2xl font-bold text-text-primary sm:text-3xl">
                             WebMint
                         </h2>
-                        <p className="mt-3 text-[15px] leading-relaxed text-text-secondary sm:text-base">
-                            ციფრული სტუდია, სადაც დიზაინი და კოდი ერთ გუნდშია. ქმნის ბრენდებს, საიტებს და ბიზნესზე
-                            მორგებულ სისტემებს - იდეიდან გაშვებამდე.
-                        </p>
+                        <p className="mt-3 text-[15px] leading-relaxed text-text-secondary sm:text-base">{webmint.description}</p>
 
                         <PartnerTags tags={webmint.tags} />
 
@@ -150,16 +133,13 @@ export default function PartnersPage() {
 
                     <div className="flex flex-col p-6 sm:p-10">
                         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-                            <Icon icon="solar:chart-2-bold-duotone" className="h-4 w-4" />
-                            მარკეტინგული პარტნიორი
+                            <Icon icon={reflex.roleIcon} className="h-4 w-4" />
+                            {reflex.role}
                         </span>
                         <h2 id="partner-reflex" className="mt-4 text-2xl font-bold text-text-primary sm:text-3xl">
                             Reflex
                         </h2>
-                        <p className="mt-3 text-[15px] leading-relaxed text-text-secondary sm:text-base">
-                            მარკეტინგული კომპანია, რომელიც ბრენდებს ხმას აძლევს. იდეიდან კამპანიამდე, Reflex ზრუნავს,
-                            რომ თქვენს ბიზნესს ხედავდნენ, ახსოვდეთ და ირჩევდნენ.
-                        </p>
+                        <p className="mt-3 text-[15px] leading-relaxed text-text-secondary sm:text-base">{reflex.description}</p>
 
                         <PartnerTags tags={reflex.tags} />
 
@@ -192,16 +172,13 @@ export default function PartnersPage() {
 
                     <div className="flex flex-col p-6 sm:p-10">
                         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-                            <Icon icon="solar:bag-heart-bold-duotone" className="h-4 w-4" />
-                            მართეოს ერთგული მომხმარებელი
+                            <Icon icon={sunleon.roleIcon} className="h-4 w-4" />
+                            {sunleon.role}
                         </span>
                         <h2 id="partner-sunleon" className="mt-4 text-2xl font-bold text-text-primary sm:text-3xl">
                             SunLeon
                         </h2>
-                        <p className="mt-3 text-[15px] leading-relaxed text-text-secondary sm:text-base">
-                            ჩანთების ონლაინ მაღაზია, სადაც ყოველი მოდელი გემოვნებით არის შერჩეული - მათთვის, ვინც
-                            დახვეწილ სტილს აფასებს.
-                        </p>
+                        <p className="mt-3 text-[15px] leading-relaxed text-text-secondary sm:text-base">{sunleon.description}</p>
 
                         <PartnerTags tags={sunleon.tags} />
 

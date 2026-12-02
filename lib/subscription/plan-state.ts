@@ -68,7 +68,7 @@ export function teamTier(state: PlanState): PlanTier | null {
 // მხოლოდ ნახვის რეჟიმში ღია განყოფილებები. დანარჩენი საიდბარზე დაბლოკილია.
 export const LOCKED_OPEN_SECTIONS: readonly string[] = [
     "/dashboard", "/dashboard/orders", "/dashboard/customers", "/dashboard/analytics",
-    "/dashboard/business-settings", "/dashboard/profile", "/dashboard/help", "/dashboard/notifications",
+    "/dashboard/business-settings", "/dashboard/profile", "/dashboard/help", "/dashboard/info", "/dashboard/notifications",
     "/dashboard/plans", "/dashboard/billing",
 ];
 

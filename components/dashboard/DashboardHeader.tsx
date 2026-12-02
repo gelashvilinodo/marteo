@@ -166,10 +166,16 @@ export default function DashboardHeader({
                 onSelect: leaveBusiness,
             },
         ]),
+        // ყველასთვის: პარტნიორები, მონაცემების დაცვა და მთავარი პირობები ერთ გვერდზე.
+        {
+            label: "მართეოს შესახებ",
+            icon: "solar:info-circle-bold-duotone",
+            href: "/dashboard/info",
+        },
         ...(isPlatformAdmin ? [{ label: "ადმინ პანელი", icon: "solar:shield-user-bold-duotone", href: "/admin" }] : []),
     ];
     const panelHeight =
-        (isOwner ? 216 : 216) +
+        (isOwner ? 264 : 264) +
         (isPlatformAdmin ? 48 : 0) +
         (canSwitchBusiness ? 41 + Math.min(businesses.length, VISIBLE_BUSINESS_ROWS) * 48 : 0);
 
