@@ -34,7 +34,7 @@ function ChannelLink({ channel, compact }: { channel: typeof SUPPORT_CHANNELS[nu
 export default function HelpView({ business, self, firstName, pushKey }: HelpViewProps) {
     const welcome = firstName ? SUPPORT_WELCOME_TEXT.replace("გამარჯობა!", `გამარჯობა, ${firstName}!`) : SUPPORT_WELCOME_TEXT;
 
-    return <main className="flex h-[calc(100dvh-4rem)] min-w-0 flex-col gap-3 p-3 sm:p-5 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-5 lg:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+    return <main className="flex h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))] lg:h-[calc(100dvh-4rem)] min-w-0 flex-col gap-3 p-3 sm:p-5 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-5 lg:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <nav aria-label="სხვა არხები" className="-mx-3 flex shrink-0 gap-2 overflow-x-auto px-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
             {SUPPORT_CHANNELS.map(channel => <ChannelLink key={channel.id} channel={channel} compact />)}
         </nav>

@@ -95,7 +95,7 @@ export default function AiHistoryList({ history, activeId, loading, error, onOpe
                                                 type="button"
                                                 onClick={() => void remove(item.id)}
                                                 disabled={deleting === item.id}
-                                                className="h-8 rounded-lg bg-danger px-2.5 text-xs font-medium text-white disabled:opacity-60"
+                                                className="delete-button h-8 rounded-lg border px-2.5 text-xs font-medium disabled:opacity-60"
                                             >
                                                 წაშლა
                                             </button>
@@ -114,7 +114,7 @@ export default function AiHistoryList({ history, activeId, loading, error, onOpe
                                             onClick={() => setConfirming(item.id)}
                                             aria-label={`${label} — წაშლა`}
                                             title="წაშლა"
-                                            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary transition hover:bg-danger/10 hover:text-danger"
+                                            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary transition hover:bg-red-600/10 hover:text-red-600"
                                         >
                                             <Icon icon="solar:trash-bin-trash-linear" className="h-[18px] w-[18px]" aria-hidden="true" />
                                         </button>

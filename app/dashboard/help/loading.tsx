@@ -13,7 +13,7 @@ export default function HelpLoading() {
         <main
             aria-busy="true"
             className={
-                "flex h-[calc(100dvh-4rem)] min-w-0 flex-col gap-3 p-3 sm:p-5 " +
+                "flex h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))] lg:h-[calc(100dvh-4rem)] min-w-0 flex-col gap-3 p-3 sm:p-5 " +
                 "lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-5 lg:p-6 xl:grid-cols-[minmax(0,1fr)_320px]"
             }
         >

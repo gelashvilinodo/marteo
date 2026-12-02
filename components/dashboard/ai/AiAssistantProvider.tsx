@@ -80,6 +80,7 @@ type AiAction =
     | { type: "newChat" }
     | { type: "showList" }
     | { type: "history"; history: AiConversationSummary[] }
+    | { type: "deleteFailed"; history: AiConversationSummary[]; message: string }
     | { type: "historyError"; message: string }
     | { type: "loading"; loading: boolean }
     | { type: "load"; id: string; title: string | null; messages: AiMessage[] }
@@ -138,6 +139,9 @@ function reducer(state: AiState, action: AiAction): AiState {
             };
         case "historyError":
             return { ...state, historyError: action.message, history: state.history ?? [] };
+        // წაშლა სერვერზე ვერ მოხერხდა: სიას აღვადგენთ და შეცდომას სიაშივე ვაჩვენებთ.
+        case "deleteFailed":
+            return { ...state, history: action.history, historyError: action.message, view: "list" };
         case "loading":
             return { ...state, loadingConversation: action.loading };
         case "load":
@@ -500,11 +504,14 @@ export function AiAssistantProvider({ children, enabled = true }: { children: Re
 
     const deleteConversation = useCallback(async (id: string) => {
         if (stateRef.current.conversationId === id) stopRequest();
+        // ჩათი სიიდან მაშინვე ქრება, სერვერის პასუხს არ ველოდებით - თორემ ღილაკი
+        // რამდენიმე წამი „არ მუშაობს“ და ხალხი მას ისევ და ისევ აჭერს.
+        const previous = stateRef.current.history ?? [];
+        dispatch({ type: "removed", id });
         try {
             await deleteConversationRemote(id);
-            dispatch({ type: "removed", id });
         } catch (error) {
-            dispatch({ type: "historyError", message: error instanceof Error ? error.message : "ჩათი ვერ წაიშალა." });
+            dispatch({ type: "deleteFailed", history: previous, message: error instanceof Error ? error.message : "ჩათი ვერ წაიშალა." });
         }
     }, [stopRequest]);
 
@@ -550,8 +557,11 @@ export function useAiAssistantHidden() {
 }
 
 // ფანჯარა კონტენტს ზემოდან ეფარება; ქვემოთ ჩაკეცილი ზოლისთვის ადგილი რჩება,
-// რომ გვერდის ბოლო ელემენტები არ დაიფაროს.
+// რომ გვერდის ბოლო ელემენტები არ დაიფაროს. დახმარების გვერდზე ზოლი არ ჩანს და
+// გვერდი ეკრანის სიმაღლისაა, ამიტომ იქ ეს ადგილი ზედმეტ სქროლს ქმნიდა.
 export function AiAssistantInset({ children }: { children: React.ReactNode }) {
     const hidden = useAiAssistantHidden();
-    return <div className={hidden ? "min-w-0 flex-1" : "min-w-0 flex-1 lg:pb-11"}>{children}</div>;
+    const pathname = usePathname();
+    const noBar = hidden || pathname.startsWith("/dashboard/help");
+    return <div className={noBar ? "min-w-0 flex-1" : "min-w-0 flex-1 lg:pb-11"}>{children}</div>;
 }

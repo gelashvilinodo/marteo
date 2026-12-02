@@ -58,7 +58,7 @@ export function CancelPlanButton({ canceled, expiresAt }: { canceled: boolean; e
     }
     return <div>
         <button type="button" onClick={() => action.setOpen(true)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium text-text-secondary transition hover:border-danger/40 hover:text-danger">
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium text-text-secondary transition hover:border-red-600/40 hover:text-red-600">
             გეგმის გაუქმება
         </button>
         <Notice text={notice} />

@@ -31,7 +31,7 @@ export default function ConfirmDialog({ open, title, children, confirmLabel, can
         className="m-auto w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-[var(--marteo-overlay)] backdrop:backdrop-blur-sm">
         <div className="p-5">
             <div className="flex items-start gap-3">
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${danger ? "bg-danger/12 text-danger" : "bg-accent/12 text-accent"}`}>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${danger ? "bg-red-600/12 text-red-600" : "bg-accent/12 text-accent"}`}>
                     <Icon icon={danger ? "solar:danger-triangle-bold-duotone" : "solar:question-circle-bold-duotone"} className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -43,7 +43,7 @@ export default function ConfirmDialog({ open, title, children, confirmLabel, can
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" onClick={onClose} disabled={busy} className="h-11 rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-background disabled:opacity-60">{cancelLabel}</button>
                 <button type="button" onClick={onConfirm} disabled={busy}
-                    className={`h-11 rounded-xl px-4 text-sm font-semibold text-white transition disabled:opacity-60 ${danger ? "bg-danger hover:opacity-90" : "bg-accent hover:bg-accent-hover"}`}>
+                    className={`h-11 rounded-xl px-4 text-sm font-semibold text-white transition disabled:opacity-60 ${danger ? "delete-button border" : "bg-accent hover:bg-accent-hover"}`}>
                     {busy ? "სრულდება…" : confirmLabel}
                 </button>
             </div>
