@@ -304,6 +304,7 @@ model Business {
   aiUsage             AiUsage[]
   smsMessages         SmsMessage[]
   smsPacks            SmsPackPurchase[]
+  shopProducts        ShopProduct[]
 
   // ადმინის გადაწყვეტილება: AI-ის გამორთვა ან პაკეტისგან განსხვავებული თვიური ლიმიტი.
   aiDisabled     Boolean @default(false)
@@ -712,6 +713,7 @@ model InventoryItem {
   writeOffs         InventoryWriteOff[]
   movements         InventoryMovement[]
   stockAlerts       InventoryStockAlert[]
+  shopVariant       ShopProductVariant?
   purchasePlanItems PurchasePlanItem[]
 
   @@unique([businessId, sku])
@@ -1612,6 +1614,7 @@ model Material {
   orderAllocations MaterialOrderAllocation[]
   purchaseItems    MaterialPurchaseItem[]
   productionInputs ProductionInput[]
+  shopVariant      ShopProductVariant?
 
   @@index([businessId, name])
 }
@@ -2084,4 +2087,78 @@ model SmsPackPurchase {
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@index([businessId, createdAt])
+}
+
+// marteoShop: ბიზნესის მიერ მაღაზიაში გამოქვეყნებული პროდუქტი. ეს მარაგის პროდუქტის ასლია:
+// სახელს, აღწერას და ფასს აქ ცვლიან, მარაგი კი ყოველთვის მარაგის ვარიანტიდან იკითხება.
+model ShopProduct {
+  id          String @id @default(cuid())
+  businessId  String
+  name        String
+  description String
+  // marteoShop-ის ერთიანი კატეგორიის გასაღები (სია კოდშია), არა ბიზნესის საკუთარი კატეგორია.
+  category    String
+  // null — „ბრენდი არ აქვს“.
+  brand       String?
+  // ბიზნესმა თვითონ დამალა მაღაზიიდან; null — ჩანს, თუ დაუზიანებელი მარაგი აქვს.
+  hiddenAt    DateTime?
+  publishedAt DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  business Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  colors   ShopProductColor[]
+  variants ShopProductVariant[]
+
+  @@index([businessId, createdAt])
+  @@index([category])
+}
+
+// პროდუქტის ფერი: სახელი, ფერის კოდი (#rrggbb) და საკუთარი ფოტოები.
+model ShopProductColor {
+  id            String @id @default(cuid())
+  shopProductId String
+  name          String
+  hex           String
+  position      Int    @default(0)
+
+  shopProduct ShopProduct          @relation(fields: [shopProductId], references: [id], onDelete: Cascade)
+  photos      ShopProductPhoto[]
+  variants    ShopProductVariant[]
+
+  @@index([shopProductId, position])
+}
+
+// ფერის ფოტო; position 0 — მთავარი ფოტო.
+model ShopProductPhoto {
+  id        String   @id @default(cuid())
+  colorId   String
+  url       String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  color ShopProductColor @relation(fields: [colorId], references: [id], onDelete: Cascade)
+
+  @@index([colorId, position])
+}
+
+// ფერის ერთი ზომა, მიბმული მარაგის ერთ პროდუქტზე ან მასალაზე (ზუსტად ერთზე).
+model ShopProductVariant {
+  id              String  @id @default(cuid())
+  shopProductId   String
+  colorId         String
+  inventoryItemId String? @unique
+  materialId      String? @unique
+  // null — „ზომა არ აქვს“.
+  size            String?
+  price           Decimal @db.Decimal(12, 2)
+  position        Int     @default(0)
+
+  shopProduct   ShopProduct      @relation(fields: [shopProductId], references: [id], onDelete: Cascade)
+  color         ShopProductColor @relation(fields: [colorId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem?   @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  material      Material?        @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([shopProductId])
+  @@index([colorId, position])
 }
