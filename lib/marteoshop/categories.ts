@@ -110,3 +110,20 @@ export function shopCategoryLabel(key: string) {
     const found = SUBCATEGORIES.get(key);
     return found ? `${found.category.label} → ${found.child.label}` : null;
 }
+
+// ძირითადი კატეგორიის ხატულა (Solar ნაკრები) მენიუსთვის.
+export const SHOP_CATEGORY_ICONS: Record<string, string> = {
+    clothing: "solar:t-shirt-linear",
+    shoes: "solar:sport-shoe-linear",
+    bags: "solar:bag-3-linear",
+    accessories: "solar:glasses-linear",
+    beauty: "solar:cosmetic-linear",
+    home: "solar:sofa-2-linear",
+    kids: "solar:balloon-linear",
+    pets: "solar:paw-linear",
+    electronics: "solar:devices-linear",
+    stationery: "solar:notebook-linear",
+    gifts: "solar:gift-linear",
+    materials: "solar:scissors-linear",
+    other: "solar:widget-4-linear",
+};

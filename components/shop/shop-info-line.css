@@ -1,0 +1,21 @@
+/* ShopInfoLine: ტელეფონზე ზოლი დაუსრულებლად მოძრაობს მარცხნივ. ტრეკში ორი ერთნაირი ასლია, ამიტომ -50%-ზე
+   ზუსტად საწყის კადრს ემთხვევა და გადასვლა არ ჩანს. თითით შეხებისას / მაუსის მიტანისას ჩერდება, რომ წაიკითხონ. */
+.shop-marquee-track {
+  animation: shop-marquee 22s linear infinite;
+}
+
+.shop-marquee:hover .shop-marquee-track,
+.shop-marquee:active .shop-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes shop-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* მოძრაობა გამორთულია: ზოლი დგას და თითით გადაისქროლება. */
+@media (prefers-reduced-motion: reduce) {
+  .shop-marquee { overflow-x: auto; scrollbar-width: none; }
+  .shop-marquee-track { animation: none; }
+}

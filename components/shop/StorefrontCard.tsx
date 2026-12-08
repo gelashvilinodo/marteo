@@ -1,34 +1,103 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import { Icon } from "@iconify/react";
 import type { StorefrontCard as Card } from "@/lib/marteoshop/storefront";
+import { useShopBag } from "@/components/shop/ShopBag";
+import ShopVariantPicker from "@/components/shop/ShopVariantPicker";
 
-const money = (value: string) => `${Number(value).toLocaleString("ka-GE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
+export const money = (value: string) => `${Number(value).toLocaleString("ka-GE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
 
+const roundButton = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-90 motion-reduce:transition-none sm:h-11 sm:w-11";
+
+/**
+ * პროდუქტის ქარდი: მომრგვალებული ჩარჩო, შიგნით მომრგვალებული ფოტო. ფოტოზე მარჯვნივ ზემოთ — გული (შენახვა),
+ * ქვემოთ — ფერები. ქვემოთ ფასი და ორი ღილაკი:
+ * - კალათა: ჩართვა / გამორთვა (დამატება ერთი ცალით ან ამოშლა). რაოდენობა მხოლოდ კალათის გვერდზე იცვლება.
+ * - ყიდვა: კალათას არ ეხება — ერთი პროდუქტის პირდაპირი ყიდვის გვერდი (ჯერ არ არის აწყობილი).
+ * ყველა ქარდი ერთი ზომისაა: ფოტო ყოველთვის კვადრატია, სახელს და აღწერას თითო-ორი ხაზი აქვს.
+ */
 export default function StorefrontCard({ product }: { product: Card }) {
-    // ყველა ქარდი ერთი ზომისაა: ფოტოს უჯრა ყოველთვის კვადრატია (ფოტოს ზომა მას ვერ ცვლის), სახელს 2 ხაზი აქვს.
-    return <Link href={`/shop/p/${product.id}`} className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface transition hover:border-accent hover:shadow-md">
-        <div className="relative aspect-square w-full shrink-0 overflow-hidden bg-white">
-            {/* სრული ფოტო: მინიატურა დიდ ქარდზე ბუნდოვანია. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {product.photoUrl && <img src={product.photoUrl} alt={product.name} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
-        </div>
-        <div className="flex flex-1 flex-col gap-2 p-3">
-            <p className="flex min-w-0 items-center gap-2 text-xs text-text-secondary">
+    const { isFavorite, toggleFavorite, cart, setCartQuantity, notify } = useShopBag();
+    const [picker, setPicker] = useState<"cart" | "buy" | null>(null);
+    const favorite = isFavorite(product.id);
+    // კალათაშია, თუ ამ პროდუქტის რომელიმე ფერი / ზომა კალათაშია.
+    const inCart = product.variants.filter(variant => (cart[variant.id] ?? 0) > 0);
+    const href = `/shop/p/${product.id}`;
+    const price = product.minPrice === product.maxPrice ? money(product.minPrice) : `${money(product.minPrice)}-დან`;
+
+    function act(kind: "cart" | "buy", variantId: string) {
+        // კალათაში ერთი ცალი ემატება; ღილაკი და ჰედერის ციფრი მაშინვე იცვლება.
+        if (kind === "cart") void setCartQuantity(variantId, 1);
+        // TODO: ერთი პროდუქტის ყიდვის გვერდი (კალათის გვერდის ავლით) — შემდეგი ეტაპი.
+        else notify("პირდაპირი ყიდვა მალე დაემატება");
+    }
+
+    function start(kind: "cart" | "buy") {
+        // კალათაში უკვე არის — ღილაკი ამოშლის.
+        if (kind === "cart" && inCart.length) {
+            for (const variant of inCart) void setCartQuantity(variant.id, 0);
+            return;
+        }
+        // ერთი ვარიანტი — პირდაპირ; რამდენიმე (ფერი / ზომა) — ჯერ არჩევა.
+        if (product.variants.length === 1) act(kind, product.variants[0].id);
+        else if (product.variants.length > 1) setPicker(kind);
+    }
+
+    return <article className="group relative flex h-full min-w-0 flex-col rounded-[20px] bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] ring-1 ring-black/[0.04] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-14px_rgba(15,28,46,0.32)] motion-reduce:transition-none dark:ring-white/[0.06] sm:rounded-[30px] sm:p-2.5">
+        <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-[15px] bg-white sm:rounded-[24px]">
+            <Link href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0">
+                {/* სრული ფოტო: მინიატურა დიდ ქარდზე ბუნდოვანია. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {product.businessLogoUrl && <img src={product.businessLogoUrl} alt="" className="h-5 w-5 shrink-0 rounded-md object-cover" />}
-                <span className="truncate">{product.businessName}</span>
-            </p>
-            <h3 className="line-clamp-2 min-h-[2.75em] break-words font-medium leading-snug text-text-primary">{product.name}</h3>
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-                <p className="text-lg font-bold text-text-primary">{product.minPrice === product.maxPrice ? money(product.minPrice) : `${money(product.minPrice)}-დან`}</p>
-                <ul className="flex flex-wrap gap-1" aria-label="ფერები">
-                    {product.colors.map(color => <li key={color.name}>
-                        <span title={color.inStock ? color.name : `${color.name} — მარაგში არ არის`}
-                            className={`block h-4 w-4 rounded-full border border-border ${color.inStock ? "" : "opacity-30"}`}
-                            style={{ backgroundColor: color.hex }} />
-                        <span className="sr-only">{color.inStock ? color.name : `${color.name} (მარაგში არ არის)`}</span>
-                    </li>)}
-                </ul>
+                {product.photoUrl ? <img src={product.photoUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
+                    : <span className="absolute inset-0 flex items-center justify-center bg-background text-text-secondary"><Icon icon="solar:gallery-linear" className="h-10 w-10 opacity-40" /></span>}
+            </Link>
+
+            {/* გული (შენახვა): მაშინვე ლაიმისფერი ხდება; ბაზამ თუ ვერ შეინახა, ისევ თეთრდება (ShopBag). */}
+            <button type="button" onClick={() => toggleFavorite(product.id)} aria-pressed={favorite}
+                aria-label={favorite ? "შენახულიდან ამოღება" : "შენახვა"} title={favorite ? "შენახულიდან ამოღება" : "შენახვა"}
+                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#0f1c2e]/45 text-white backdrop-blur-md transition hover:bg-[#0f1c2e]/65 active:scale-90 motion-reduce:transition-none sm:right-3 sm:top-3 sm:h-10 sm:w-10">
+                <Icon key={favorite ? "on" : "off"} icon={favorite ? "solar:heart-bold" : "solar:heart-linear"}
+                    className={`h-[18px] w-[18px] sm:h-[22px] sm:w-[22px] ${favorite ? "shop-heart-pop text-[var(--shop-logo)]" : ""}`} aria-hidden="true" />
+            </button>
+
+            {product.colors.length > 1 && <ul aria-label="ფერები"
+                className="absolute bottom-2.5 left-1/2 flex max-w-[85%] -translate-x-1/2 gap-1.5 overflow-hidden rounded-full bg-[#0f1c2e]/40 px-2 py-1.5 backdrop-blur-md">
+                {product.colors.map(color => <li key={color.name} className="shrink-0">
+                    <span title={color.inStock ? color.name : `${color.name} — მარაგში არ არის`}
+                        className={`block h-2.5 w-2.5 rounded-full ring-1 ring-white/70 ${color.inStock ? "" : "opacity-35"}`}
+                        style={{ backgroundColor: color.hex }} />
+                    <span className="sr-only">{color.inStock ? color.name : `${color.name} (მარაგში არ არის)`}</span>
+                </li>)}
+            </ul>}
+        </div>
+
+        <div className="flex flex-1 flex-col px-1 pb-0.5 pt-2 sm:px-2.5 sm:pb-1 sm:pt-4">
+            <h3 className="line-clamp-2 break-words text-base font-bold leading-snug text-text-primary sm:text-lg">
+                <Link href={href} className="outline-none hover:underline focus-visible:underline">{product.name}</Link>
+            </h3>
+            <p className="mt-0.5 truncate text-xs font-normal text-text-secondary/80 sm:text-base sm:font-semibold sm:text-text-secondary">{product.businessName}</p>
+            {product.summary && <p className="mt-1.5 hidden break-words sm:line-clamp-2 text-xs leading-relaxed text-text-secondary/80 sm:text-sm">{product.summary}</p>}
+
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-2.5 sm:gap-2 sm:pt-4">
+                <p className="flex h-8 items-center whitespace-nowrap rounded-full text-[13px] font-bold text-[var(--shop-price,var(--color-text-primary))] sm:h-11 sm:bg-black/[0.06] sm:px-4 sm:text-lg sm:dark:bg-white/10">{price}</p>
+                <div className="ml-auto flex gap-1 sm:gap-2">
+                    <button type="button" onClick={() => start("cart")} aria-pressed={inCart.length > 0}
+                        aria-label={inCart.length ? "კალათიდან ამოშლა" : "კალათაში დამატება"} title={inCart.length ? "კალათიდან ამოშლა" : "კალათაში დამატება"}
+                        className={`${roundButton} bg-[#0f1c2e] hover:bg-[#16263c] dark:bg-white/10 dark:hover:bg-white/15 ${inCart.length ? "text-[var(--shop-logo)] ring-2 ring-[var(--shop-logo)] ring-offset-2 ring-offset-[var(--color-surface)]" : "text-white"}`}>
+                        <Icon key={inCart.length ? "in" : "out"} icon={inCart.length ? "solar:cart-check-bold" : "solar:cart-plus-linear"}
+                            className={`h-[18px] w-[18px] sm:h-5 sm:w-5 ${inCart.length ? "shop-heart-pop" : ""}`} aria-hidden="true" />
+                    </button>
+                    <button type="button" onClick={() => start("buy")} aria-label="ყიდვა" title="ყიდვა"
+                        className={`${roundButton} bg-[var(--shop-logo)] text-[var(--shop-on-primary)] hover:brightness-95`}>
+                        <Icon icon="solar:bag-check-linear" className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+                    </button>
+                </div>
             </div>
         </div>
-    </Link>;
+
+        {picker && <ShopVariantPicker product={product} mode={picker} onClose={() => setPicker(null)}
+            onPick={variantId => { setPicker(null); void act(picker, variantId); }} />}
+    </article>;
 }

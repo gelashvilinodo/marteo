@@ -11,7 +11,7 @@ const GEORGIAN: Record<string, string> = {
 };
 const MAX_LENGTH = 40;
 // /shop-ის ქვეგვერდები და მომავლისთვის დაკავებული სახელები: მაღაზია ამ მისამართს ვერ მიიღებს.
-const RESERVED = new Set(["p", "s", "shop", "shops", "cart", "checkout", "order", "orders", "search", "category", "categories",
+const RESERVED = new Set(["p", "s", "shop", "shops", "cart", "saved", "favorites", "favourites", "checkout", "order", "orders", "search", "category", "categories",
     "account", "login", "register", "api", "admin", "help", "about", "marteo", "marteoshop"]);
 
 export const isShopSlug = (value: unknown): value is string =>

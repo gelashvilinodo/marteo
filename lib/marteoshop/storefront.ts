@@ -11,6 +11,10 @@ export type StorefrontCard = {
     minPrice: string; maxPrice: string;
     // ამოწურული ფერი ქარდზე გაფერმკრთალებულია.
     colors: Array<{ name: string; hex: string; inStock: boolean }>;
+    // ქარდიდან კალათაში დასამატებლად: მხოლოდ მარაგის მქონე ვარიანტები (ფერი + ზომა).
+    variants: Array<{ id: string; color: string; hex: string; size: string | null; price: string }>;
+    // მოკლე აღწერა ქარდზე (პირველი ~160 სიმბოლო).
+    summary: string;
 };
 export type Storefront = {
     items: StorefrontCard[]; total: number; currentPage: number; totalPages: number;
@@ -45,7 +49,7 @@ export function parseShopCategory(value: unknown) {
  * მაღაზიაში ჩანს პროდუქტი, რომელიც ბიზნესს არ დაუმალავს და რომლის ერთ ვარიანტს მაინც აქვს დაუზიანებელი მარაგი.
  * მარაგი ყოველ ჯერზე მთავარი მარაგიდან ითვლება, ამიტომ შეკვეთით მოკლება აქაც მაშინვე ჩანს.
  */
-export async function getStorefront(reader: Reader, filters: { category: string; q: string; page: number; businessId?: string }): Promise<Storefront> {
+export async function getStorefront(reader: Reader, filters: { category: string; q: string; page: number; businessId?: string; productIds?: string[] }): Promise<Storefront> {
     const words = filters.q.slice(0, 150).split(/\s+/).filter(Boolean).slice(0, 8);
     const search = words.length
         ? words.map(word => sql`(v.name ILIKE ${`%${word}%`} OR v."businessName" ILIKE ${`%${word}%`})`).reduce((all, next) => sql`${all} AND ${next}`)
@@ -57,14 +61,17 @@ export async function getStorefront(reader: Reader, filters: { category: string;
 
     // „ამ მაღაზიის ყველა პროდუქტი“: მხოლოდ ერთი ბიზნესის პროდუქტები.
     const businessFilter = filters.businessId ? sql`v."businessId" = ${filters.businessId}` : sql`TRUE`;
+    // შენახულების გვერდი: მხოლოდ ეს პროდუქტები.
+    const pageSize = filters.productIds ? Math.max(1, filters.productIds.length) : PAGE_SIZE;
+    const idFilter = filters.productIds ? sql`v.id = ANY(${filters.productIds}::text[])` : sql`TRUE`;
 
     const [row] = await reader.$queryRaw<{ snapshot: Storefront }[]>(sql`
         WITH stock AS MATERIALIZED (
-            SELECT v."shopProductId", v."colorId", v.price, ${goodStockSql} good
+            SELECT v.id, v."shopProductId", v."colorId", v.size, v.position, v.price, ${goodStockSql} good
             FROM "ShopProductVariant" v JOIN "ShopProduct" sp ON sp.id = v."shopProductId"
             WHERE sp."hiddenAt" IS NULL
         ), visible AS MATERIALIZED (
-            SELECT sp.id, sp."businessId", sp.name, sp.category, sp."publishedAt", b.name "businessName", b."logoUrl" "businessLogoUrl",
+            SELECT sp.id, sp."businessId", sp.name, sp.category, left(sp.description, 160) summary, sp."publishedAt", b.name "businessName", b."logoUrl" "businessLogoUrl",
                 min(s.price) FILTER (WHERE s.good > 0) "minPrice", max(s.price) FILTER (WHERE s.good > 0) "maxPrice"
             FROM "ShopProduct" sp
             JOIN "Business" b ON b.id = sp."businessId"
@@ -72,16 +79,16 @@ export async function getStorefront(reader: Reader, filters: { category: string;
             GROUP BY sp.id, b.id
             HAVING count(*) FILTER (WHERE s.good > 0) > 0
         ), searched AS (
-            SELECT v.* FROM visible v WHERE ${search} AND ${businessFilter}
+            SELECT v.* FROM visible v WHERE ${search} AND ${businessFilter} AND ${idFilter}
         ), matching AS (
             SELECT v.* FROM searched v WHERE ${categoryFilter}
         ), pages AS (
-            SELECT count(*)::int total, greatest(1, ceil(count(*) / ${PAGE_SIZE}::numeric))::int "totalPages" FROM matching
+            SELECT count(*)::int total, greatest(1, ceil(count(*) / ${pageSize}::numeric))::int "totalPages" FROM matching
         ), paging AS (
             SELECT *, least(${filters.page}::bigint, "totalPages")::int "currentPage" FROM pages
         ), page_rows AS (
             SELECT * FROM matching ORDER BY "publishedAt" DESC, id
-            LIMIT ${PAGE_SIZE} OFFSET (SELECT ("currentPage" - 1) * ${PAGE_SIZE} FROM paging)
+            LIMIT ${pageSize} OFFSET (SELECT ("currentPage" - 1) * ${pageSize} FROM paging)
         ), counts AS (
             SELECT key, count(*)::int n FROM (
                 SELECT category key FROM searched
@@ -91,7 +98,7 @@ export async function getStorefront(reader: Reader, filters: { category: string;
         SELECT jsonb_build_object('total', pg.total, 'currentPage', pg."currentPage", 'totalPages', pg."totalPages",
             'counts', coalesce((SELECT jsonb_object_agg(key, n) FROM counts), '{}'::jsonb),
             'items', coalesce((SELECT jsonb_agg(jsonb_build_object(
-                'id', r.id, 'name', r.name, 'category', r.category,
+                'id', r.id, 'name', r.name, 'category', r.category, 'summary', r.summary,
                 'businessName', r."businessName", 'businessLogoUrl', r."businessLogoUrl",
                 'minPrice', r."minPrice"::text, 'maxPrice', r."maxPrice"::text,
                 -- მთავარი ფოტო: პირველი ფერი, რომელსაც მარაგი აქვს.
@@ -100,15 +107,29 @@ export async function getStorefront(reader: Reader, filters: { category: string;
                     ORDER BY EXISTS (SELECT 1 FROM stock s WHERE s."colorId" = c.id AND s.good > 0) DESC, c.position, ph.position LIMIT 1),
                 'colors', coalesce((SELECT jsonb_agg(jsonb_build_object('name', c.name, 'hex', c.hex,
                         'inStock', EXISTS (SELECT 1 FROM stock s WHERE s."colorId" = c.id AND s.good > 0)) ORDER BY c.position)
-                    FROM "ShopProductColor" c WHERE c."shopProductId" = r.id), '[]'::jsonb)
+                    FROM "ShopProductColor" c WHERE c."shopProductId" = r.id), '[]'::jsonb),
+                'variants', coalesce((SELECT jsonb_agg(jsonb_build_object('id', s.id, 'color', c.name, 'hex', c.hex, 'size', s.size, 'price', s.price::text)
+                        ORDER BY c.position, s.position)
+                    FROM stock s JOIN "ShopProductColor" c ON c.id = s."colorId" WHERE s."shopProductId" = r.id AND s.good > 0), '[]'::jsonb)
             ) ORDER BY r."publishedAt" DESC, r.id) FROM page_rows r), '[]'::jsonb)
         ) snapshot FROM paging pg
     `);
     for (const item of row.snapshot.items) {
         item.minPrice = new Decimal(item.minPrice).toFixed(2);
         item.maxPrice = new Decimal(item.maxPrice).toFixed(2);
+        for (const variant of item.variants) variant.price = new Decimal(variant.price).toFixed(2);
     }
     return row.snapshot;
+}
+
+/** მთავარი გვერდის ზოლისთვის: რამდენი მაღაზია და პროდუქტი ჩანს ახლა (იგივე წესით, რაც ბადეში — დაუმალავი და მარაგით). */
+export async function getStorefrontTotals(reader: Reader): Promise<{ shops: number; products: number }> {
+    const [row] = await reader.$queryRaw<{ shops: number; products: number }[]>(sql`
+        SELECT count(DISTINCT sp."businessId")::int shops, count(DISTINCT sp.id)::int products
+        FROM "ShopProductVariant" v JOIN "ShopProduct" sp ON sp.id = v."shopProductId"
+        WHERE sp."hiddenAt" IS NULL AND ${goodStockSql} > 0
+    `);
+    return row ?? { shops: 0, products: 0 };
 }
 
 export type StorefrontShop = { id: string; name: string; logoUrl: string | null; slug: string };

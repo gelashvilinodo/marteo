@@ -18,6 +18,8 @@ const EXEMPT_API = [
     "app/api/cron/",
     // ბანკის callback: სერვერიდან სერვერზე, სტატუსი ბანკის API-დან მოწმდება.
     "app/api/billing/bog/",
+    // marteoShop-ის მყიდველი (შესვლა, დაგულებულები, კალათა): ბიზნესს არ ეხება, მყიდველის ცალკე ანგარიშია.
+    "app/api/shop/",
 ];
 
 function walk(dir, name) {

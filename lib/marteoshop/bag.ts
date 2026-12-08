@@ -1,0 +1,58 @@
+import "server-only";
+import { sql, Decimal, type Sql } from "@prisma/client-runtime-utils";
+import { goodStockSql } from "@/lib/marteoshop/storefront";
+
+type Reader = { $queryRaw<T>(statement: Sql): Promise<T> };
+
+/** მყიდველის შენახულები (პროდუქტის id-ები, ბოლოს დამატებული პირველი) და კალათა (ვარიანტი → რაოდენობა). */
+export type ShopBag = { favorites: string[]; cart: Record<string, number> };
+
+export const EMPTY_BAG: ShopBag = { favorites: [], cart: {} };
+export const MAX_CART_QUANTITY = 999;
+export const MAX_FAVORITES = 500;
+export const MAX_CART_LINES = 100;
+
+/** ჰედერის მთვლელებისთვის და ღილაკების საწყისი მდგომარეობისთვის (layout-ში ერთხელ იტვირთება). */
+export async function getShopBag(reader: Reader, customerId: string): Promise<ShopBag> {
+    const [row] = await reader.$queryRaw<{ favorites: string[] | null; cart: Record<string, number> | null }[]>(sql`
+        SELECT
+            (SELECT array_agg("shopProductId" ORDER BY "createdAt" DESC) FROM "ShopFavorite" WHERE "customerId" = ${customerId}) favorites,
+            (SELECT jsonb_object_agg("variantId", quantity) FROM "ShopCartItem" WHERE "customerId" = ${customerId}) cart
+    `);
+    return { favorites: row?.favorites ?? [], cart: row?.cart ?? {} };
+}
+
+export type ShopCartLine = {
+    variantId: string; quantity: number;
+    productId: string; productName: string;
+    businessName: string; businessSlug: string | null;
+    color: string; hex: string; size: string | null;
+    price: string; stock: string; photoUrl: string | null;
+    // პროდუქტი ბიზნესმა დამალა — ყიდვა აღარ შეიძლება, მაგრამ ხაზი ჩანს, რომ მყიდველმა წაშალოს.
+    hidden: boolean;
+    unit: string | null;
+};
+
+/** კალათის გვერდის ხაზები: ფასი და მარაგი ყოველთვის ახლანდელია (მთავარი მარაგიდან). */
+export async function getShopCartLines(reader: Reader, customerId: string): Promise<ShopCartLine[]> {
+    const rows = await reader.$queryRaw<ShopCartLine[]>(sql`
+        SELECT ci."variantId", ci.quantity, sp.id "productId", sp.name "productName",
+            b.name "businessName", b."shopSlug" "businessSlug",
+            c.name color, c.hex, v.size, v.price::text price, greatest(${goodStockSql}, 0)::text stock,
+            (SELECT ph.url FROM "ShopProductPhoto" ph WHERE ph."colorId" = c.id ORDER BY ph.position LIMIT 1) "photoUrl",
+            sp."hiddenAt" IS NOT NULL hidden,
+            (SELECT m.unit FROM "Material" m WHERE m.id = v."materialId") unit
+        FROM "ShopCartItem" ci
+        JOIN "ShopProductVariant" v ON v.id = ci."variantId"
+        JOIN "ShopProduct" sp ON sp.id = v."shopProductId"
+        JOIN "ShopProductColor" c ON c.id = v."colorId"
+        JOIN "Business" b ON b.id = sp."businessId"
+        WHERE ci."customerId" = ${customerId}
+        ORDER BY ci."createdAt" DESC, ci.id
+    `);
+    for (const row of rows) {
+        row.price = new Decimal(row.price).toFixed(2);
+        row.stock = new Decimal(row.stock).toString();
+    }
+    return rows;
+}

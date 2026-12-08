@@ -2094,7 +2094,7 @@ model SmsPackPurchase {
 // marteoShop: ბიზნესის მიერ მაღაზიაში გამოქვეყნებული პროდუქტი. ეს მარაგის პროდუქტის ასლია:
 // სახელს, აღწერას და ფასს აქ ცვლიან, მარაგი კი ყოველთვის მარაგის ვარიანტიდან იკითხება.
 model ShopProduct {
-  id          String @id @default(cuid())
+  id          String    @id @default(cuid())
   businessId  String
   name        String
   description String
@@ -2108,9 +2108,10 @@ model ShopProduct {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  business Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  colors   ShopProductColor[]
-  variants ShopProductVariant[]
+  business  Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  colors    ShopProductColor[]
+  variants  ShopProductVariant[]
+  favorites ShopFavorite[]
 
   @@index([businessId, createdAt])
   @@index([category])
@@ -2160,7 +2161,80 @@ model ShopProductVariant {
   color         ShopProductColor @relation(fields: [colorId], references: [id], onDelete: Cascade)
   inventoryItem InventoryItem?   @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
   material      Material?        @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  cartItems     ShopCartItem[]
 
   @@index([shopProductId])
   @@index([colorId, position])
+}
+
+// marteoShop-ის მყიდველი: ცალკე ანგარიში, მართეოს ბიზნეს-ანგარიშებთან (User) კავშირი არ აქვს.
+// შესვლა მხოლოდ ელფოსტის კოდით ან Google-ით, პაროლი არ არსებობს.
+model ShopCustomer {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String?
+  // Google-ის პროფილის ფოტო (მხოლოდ lh3.googleusercontent.com). null — ფოტო არ აქვს, ჰედერში ინიციალები ჩანს.
+  avatarUrl   String?
+  googleSub   String?  @unique
+  createdAt   DateTime @default(now())
+  lastLoginAt DateTime @default(now())
+
+  sessions  ShopCustomerSession[]
+  favorites ShopFavorite[]
+  cartItems ShopCartItem[]
+}
+
+// მყიდველის დაგულებული პროდუქტი (ერთი პროდუქტი ერთხელ).
+model ShopFavorite {
+  id            String   @id @default(cuid())
+  customerId    String
+  shopProductId String
+  createdAt     DateTime @default(now())
+
+  customer    ShopCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  shopProduct ShopProduct  @relation(fields: [shopProductId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, shopProductId])
+  @@index([shopProductId])
+}
+
+// მყიდველის კალათის ხაზი: კონკრეტული ვარიანტი (ფერი + ზომა) და რაოდენობა.
+model ShopCartItem {
+  id         String   @id @default(cuid())
+  customerId String
+  variantId  String
+  quantity   Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  customer ShopCustomer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  variant  ShopProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, variantId])
+  @@index([variantId])
+}
+
+model ShopCustomerSession {
+  id         String   @id @default(cuid())
+  customerId String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  customer ShopCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+// ელფოსტაზე გაგზავნილი 6-ნიშნა შესვლის კოდი (ინახება მხოლოდ ჰეში). მყიდველის ჩანაწერი მხოლოდ სწორი კოდის შემდეგ იქმნება.
+model ShopLoginCode {
+  id        String    @id @default(cuid())
+  email     String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
 }

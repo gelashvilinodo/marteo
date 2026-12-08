@@ -3,11 +3,12 @@
 const block = "rounded-xl bg-border/60";
 
 export default function ShopProductLoading() {
-    return <div className="min-h-dvh bg-background text-text-primary">
-        <div className="border-b border-border bg-surface"><div className="mx-auto flex h-[69px] max-w-7xl items-center px-4 sm:px-6"><div className={`${block} h-6 w-32 animate-pulse`} /></div></div>
+    // ჰედერი layout-შია და ჩატვირთვისას ადგილზე რჩება; ჩონჩხი მხოლოდ გვერდის შიგთავსია.
+    return <div>
+        {/* ლაიმისფერი გზის ზოლის ადგილი (ShopBreadcrumbLine), რომ ჩატვირთვისას გვერდი არ ჩამოიწიოს. */}
+        <div className="h-8 bg-[var(--shop-logo,var(--color-border))]" />
         <main className="mx-auto max-w-7xl animate-pulse px-4 pb-16 pt-5 motion-reduce:animate-none sm:px-6" aria-busy="true">
             <p role="status" className="sr-only">იტვირთება…</p>
-            <div className={`${block} h-4 w-64 max-w-full`} />
             <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
                 <div className="space-y-3">
                     <div className="aspect-square w-full rounded-2xl bg-border/60" />
