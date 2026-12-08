@@ -37,6 +37,7 @@ type DashboardShellProps = {
     access: BusinessAccess;
     plan: PlanState;
     newYear?: NewYearSeason | null;
+    showMarteoShop?: boolean;
 };
 
 export default function DashboardShell({
@@ -53,6 +54,7 @@ export default function DashboardShell({
     access,
     plan,
     newYear = null,
+    showMarteoShop = false,
 }: DashboardShellProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const supportUnread = useSupportUnread("/api/support/unread", usePathname());
@@ -81,7 +83,7 @@ export default function DashboardShell({
     return (
         <BusinessModeContext value={businessMode}><BusinessAccessContext value={access}><PlanProvider plan={plan} isOwner={isOwner} businessId={businessId}><AiAssistantProvider enabled={isOwner && planAllows(plan, "ai")}><NewYearProvider season={newYear}><div className="min-h-screen bg-background lg:flex">
             <NewYearSnow variant="page" />
-            <DashboardSidebar mode={businessMode} supportUnread={supportUnread} />
+            <DashboardSidebar mode={businessMode} supportUnread={supportUnread} showMarteoShop={showMarteoShop} />
 
             <div
                 id="mobile-dashboard-sidebar"
@@ -116,6 +118,7 @@ export default function DashboardShell({
                     <DashboardSidebar
                         mode={businessMode}
                         supportUnread={supportUnread}
+                        showMarteoShop={showMarteoShop}
                         mobile
                         onSelect={() => setSidebarOpen(false)}
                     />

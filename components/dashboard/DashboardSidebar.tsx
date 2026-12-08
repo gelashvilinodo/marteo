@@ -75,6 +75,7 @@ type DashboardSidebarProps = {
     mobile?: boolean;
     onSelect?: () => void;
     supportUnread?: number;
+    showMarteoShop?: boolean;
 };
 
 type SidebarGroupLink = {label:string;href:string;icon:string};
@@ -114,6 +115,7 @@ export default function DashboardSidebar({
     mobile = false,
     onSelect,
     supportUnread = 0,
+    showMarteoShop = false,
 }: DashboardSidebarProps) {
     const pathname = usePathname();
     const { can, canOpen } = useBusinessAccess();
@@ -264,6 +266,24 @@ export default function DashboardSidebar({
                             </Link>
                         );
                     })}
+                    {showMarteoShop && (() => {
+                        const isActive = pathname.startsWith("/dashboard/marteoshop");
+                        return <Link
+                            href="/dashboard/marteoshop"
+                            prefetch={false}
+                            onClick={onSelect}
+                            aria-current={isActive ? "page" : undefined}
+                            className={[
+                                "sidebar-navigation-link relative flex h-[52px] shrink-0 items-center gap-3 px-4 text-sm font-medium transition-all duration-200",
+                                isActive
+                                    ? "rounded-l-2xl bg-background text-accent"
+                                    : "mr-4 rounded-2xl text-slate-300 hover:bg-white/10 hover:text-white",
+                            ].join(" ")}
+                        >
+                            <Icon icon="solar:shop-2-bold-duotone" className="h-5 w-5 shrink-0" />
+                            <span>marteoShop</span>
+                        </Link>;
+                    })()}
                 </nav>
             </div>
 

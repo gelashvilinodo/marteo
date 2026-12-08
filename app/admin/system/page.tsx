@@ -116,5 +116,15 @@ export default async function AdminSystemPage({ searchParams }: { searchParams: 
         <div className="mt-4">
             <Panel title="საახალწლო დიზაინი"><NewYearThemeSwitch enabled={newYearOn} /></Panel>
         </div>
+
+        <div className="mt-4">
+            <Panel title="marteoShop">
+                <p className="text-sm text-text-secondary">მაღაზია ჯერ მზადდება და მხოლოდ ადმინისთვის იხსნება.</p>
+                <a href="/shop" target="_blank" rel="noopener noreferrer"
+                    className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-medium text-text-primary transition hover:border-accent/40">
+                    <Icon icon="solar:shop-2-linear" className="h-5 w-5 text-accent" aria-hidden="true" /> marteoShop
+                </a>
+            </Panel>
+        </div>
     </div>;
 }

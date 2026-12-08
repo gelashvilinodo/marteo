@@ -10,6 +10,7 @@ import { getActiveBanner } from "@/lib/system/active-banner";
 import PushSync from "@/components/support/PushSync";
 import { getVapidPublicKey } from "@/lib/push/web-push";
 import { getCurrentNewYearSeason } from "@/lib/seasonal/new-year-setting";
+import { canSeeMarteoShop } from "@/lib/marteoshop/access";
 
 // ჩანართის სათაური დაშბორდში; გვერდები, რომლებსაც საკუთარი სათაური აქვთ, მას ანაცვლებენ.
 export const metadata = {
@@ -52,6 +53,7 @@ export default async function DashboardLayout({
             userName={user.firstName || ""}
             userEmail={user.email}
             newYear={newYear}
+            showMarteoShop={canSeeMarteoShop(user.email)}
         >
             <PushSync publicKey={getVapidPublicKey()} />
             {banner && <SystemBannerBar banner={banner} />}
