@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPgDashboardContext } from "@/lib/auth/pg-dashboard-context";
 import { requirePageAccess } from "@/lib/business/access";
@@ -9,7 +10,10 @@ import { ensureShopSlug, shopPageUrl } from "@/lib/marteoshop/shop-slug";
 import { createPrismaClient } from "@/lib/prisma";
 import MarteoShopView from "@/components/dashboard/marteoshop/MarteoShopView";
 
-export const metadata = { title: "marteoShop - MARTEO" };
+// სათაური მხოლოდ საცდელ ანგარიშს: სხვებისთვის (გამოსულისთვისაც) „marteoShop“ პასუხში არსად უნდა ეწეროს.
+export async function generateMetadata(): Promise<Metadata> {
+    return canSeeMarteoShop((await getPgDashboardContext())?.user.email) ? { title: "marteoShop - MARTEO" } : {};
+}
 
 export default async function MarteoShopDashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
     const context = await getPgDashboardContext();
