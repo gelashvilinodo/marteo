@@ -10,7 +10,7 @@ import StorefrontCard from "@/components/shop/StorefrontCard";
 export type StorefrontSearchParams = Record<string, string | string[] | undefined>;
 
 const chip = (active: boolean) =>
-    `inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${active ? "border-primary bg-primary text-white" : "border-border bg-surface text-text-primary hover:border-accent"}`;
+    `inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${active ? "border-primary bg-primary text-[var(--shop-on-primary,#fff)]" : "border-border bg-surface text-text-primary hover:border-accent"}`;
 
 /**
  * კატეგორიები, ძებნა და პროდუქტების ბადე. იყენებს მთავარი ლენდინგი (/shop) და ერთი მაღაზიის გვერდი (/shop/<slug>),
@@ -59,7 +59,7 @@ export default async function StorefrontBrowser({ basePath, searchParams, busine
                         const active = groupKey === item.key;
                         return <li key={item.key}>
                             <Link href={href({ category: item.key })} aria-current={active && !sub ? "page" : undefined} className={`${chip(active)} ${count || active ? "" : "opacity-50"}`}>
-                                {item.label}<span className={active ? "text-white/70" : "text-text-secondary"}>{count}</span>
+                                {item.label}<span className={active ? "opacity-70" : "text-text-secondary"}>{count}</span>
                             </Link>
                         </li>;
                     })}

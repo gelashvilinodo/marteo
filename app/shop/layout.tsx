@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getAdminUser } from "@/lib/admin/authorization";
+import "./shop-theme.css";
 
 // ჯერ მხოლოდ ადმინისთვის. შემოწმება layout-შია, რომ ჩატვირთვის ჩონჩხიც (loading.tsx) სხვებს არ გამოუჩნდეს
 // და გვერდმა ნამდვილი 404 დააბრუნოს. გვერდებიც თავად ამოწმებენ.
@@ -13,5 +14,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function MarteoShopLayout({ children }: { children: ReactNode }) {
     if (!await getAdminUser()) notFound();
-    return children;
+    // marteoShop-ს საკუთარი ფერები აქვს (მუქი ლურჯი + ლაიმი); ისინი მხოლოდ ამ ბლოკის შიგნით მოქმედებს.
+    return <div className="shop-theme min-h-dvh bg-background text-text-primary">{children}</div>;
 }

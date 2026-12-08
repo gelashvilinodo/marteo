@@ -1,0 +1,66 @@
+/* marteoShop-ის ფერები (არჩეულია 2026-12-09). მართეოს ცვლადებს მხოლოდ .shop-theme ბლოკის შიგნით ცვლის (app/shop/layout.tsx).
+   ორივე რეჟიმში: მუქი ლურჯი ჰედერი, ლაიმისფერი მთავარი ღილაკი / ლოგოს „Shop“ / ჰედერის ხაზი, ლაიმზე მუქი ლურჯი ტექსტი.
+   დღე: ნეიტრალური რბილი თეთრი ფონი, ბმულები მუქი ლურჯი. ღამე: მართეოს ღამის მუქი ლურჯი ფონი, ბმულები ლაიმისფერი.
+   --shop-* ცვლადები: header-bg / header-fg / header-line / header-line-w (ზედა ზოლი), logo (ლოგოს „Shop“),
+   on-primary (ტექსტი ლაიმისფერ ღილაკზე), price. */
+
+.shop-theme {
+  --marteo-primary: #c4f000;
+  --marteo-primary-hover: #b4dd00;
+  --shop-header-bg: #0f1c2e;
+  --shop-header-fg: #ffffff;
+  --shop-header-line: #c4f000;
+  --shop-header-line-w: 3px;
+  --shop-logo: #c4f000;
+  --shop-on-primary: #0f1c2e;
+}
+
+/* დღე */
+:root[data-theme="light"] .shop-theme {
+  --marteo-accent: #0f1c2e;
+  --marteo-accent-hover: #16263c;
+  --marteo-background: #f4f4f4;
+  --marteo-surface: #fafafa;
+  --marteo-border: #e3e3e3;
+  --marteo-text-primary: #161616;
+  --marteo-text-secondary: #6b6b6b;
+  --shop-price: #0f1c2e;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .shop-theme {
+    --marteo-accent: #0f1c2e;
+    --marteo-accent-hover: #16263c;
+    --marteo-background: #f4f4f4;
+    --marteo-surface: #fafafa;
+    --marteo-border: #e3e3e3;
+    --marteo-text-primary: #161616;
+    --marteo-text-secondary: #6b6b6b;
+    --shop-price: #0f1c2e;
+  }
+}
+
+/* ღამე */
+:root[data-theme="dark"] .shop-theme {
+  --marteo-accent: #c4f000;
+  --marteo-accent-hover: #b4dd00;
+  --marteo-background: #08111e;
+  --marteo-surface: #0f1c2e;
+  --marteo-border: #243447;
+  --marteo-text-primary: #f8fafc;
+  --marteo-text-secondary: #98a2b3;
+  --shop-price: #f8fafc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .shop-theme {
+    --marteo-accent: #c4f000;
+    --marteo-accent-hover: #b4dd00;
+    --marteo-background: #08111e;
+    --marteo-surface: #0f1c2e;
+    --marteo-border: #243447;
+    --marteo-text-primary: #f8fafc;
+    --marteo-text-secondary: #98a2b3;
+    --shop-price: #f8fafc;
+  }
+}

@@ -101,7 +101,7 @@ export default function ShopProductView({ product }: { product: ShopPageProduct 
 
             <div>
                 <h1 className="break-words text-2xl font-bold leading-tight sm:text-3xl">{product.name}</h1>
-                <p className="mt-2 text-2xl font-bold">{money(variant.price)}</p>
+                <p className="mt-2 text-2xl font-bold text-[var(--shop-price,var(--color-text-primary))]">{money(variant.price)}</p>
             </div>
 
             <fieldset>
@@ -127,7 +127,7 @@ export default function ShopProductView({ product }: { product: ShopPageProduct 
                             const selected = item.id === variant.id;
                             return <button key={item.id} type="button" disabled={!available} aria-pressed={selected}
                                 onClick={() => { setSizeId(item.id); setQuantity(1); }}
-                                className={`h-11 min-w-14 rounded-xl border px-3 text-sm font-semibold transition ${selected ? "border-primary bg-primary text-white"
+                                className={`h-11 min-w-14 rounded-xl border px-3 text-sm font-semibold transition ${selected ? "border-primary bg-primary text-[var(--shop-on-primary,#fff)]"
                                     : available ? "border-border bg-surface hover:border-accent" : "cursor-not-allowed border-dashed border-border bg-background text-text-secondary line-through"}`}>
                                 {item.size ?? "—"}
                             </button>;
@@ -147,7 +147,7 @@ export default function ShopProductView({ product }: { product: ShopPageProduct 
                 </div>
                 {/* კალათა შემდეგი ეტაპია; ღილაკი ჯერ მხოლოდ ადგილს იკავებს. */}
                 <button type="button" disabled title="კალათა მალე დაემატება"
-                    className="h-12 flex-1 basis-52 rounded-xl bg-primary text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                    className="h-12 flex-1 basis-52 rounded-xl bg-primary text-base font-semibold text-[var(--shop-on-primary,#fff)] disabled:cursor-not-allowed disabled:opacity-50">
                     {stock <= 0 ? "მარაგში არ არის" : "კალათაში დამატება"}
                 </button>
             </div>
