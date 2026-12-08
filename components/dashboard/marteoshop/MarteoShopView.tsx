@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
+import ShopLinkCard from "@/components/dashboard/marteoshop/ShopLinkCard";
 import ShopStockPicker from "@/components/dashboard/marteoshop/ShopStockPicker";
 import ShopProductEditor from "@/components/dashboard/marteoshop/ShopProductEditor";
 import ShopProductCard from "@/components/dashboard/marteoshop/ShopProductCard";
@@ -10,7 +11,7 @@ import { draftFromSaved, draftFromStock, type ShopDraft } from "@/lib/marteoshop
 import type { SavedShopProduct } from "@/lib/marteoshop/edit";
 import type { ShopProductList } from "@/lib/marteoshop/list";
 
-export default function MarteoShopView({ allowMaterials, list, q }: { allowMaterials: boolean; list: ShopProductList; q: string }) {
+export default function MarteoShopView({ allowMaterials, list, q, shopUrl }: { allowMaterials: boolean; list: ShopProductList; q: string; shopUrl: string | null }) {
     const router = useRouter();
     const pathname = usePathname();
     const [pending, startTransition] = useTransition();
@@ -51,6 +52,8 @@ export default function MarteoShopView({ allowMaterials, list, q }: { allowMater
                 <h1 className="text-2xl font-semibold text-text-primary">marteoShop</h1>
                 <p className="mt-1 text-sm text-text-secondary">აირჩიეთ, რომელი პროდუქტები გამოჩნდეს ონლაინ მაღაზიაში. რაოდენობა მარაგიდან ავტომატურად ახლდება.</p>
             </div>
+
+            {shopUrl && <ShopLinkCard url={shopUrl} />}
 
             {message && <p role="status" className="flex items-start gap-2 rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-text-primary">
                 <Icon icon="solar:check-circle-bold" className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />{message}

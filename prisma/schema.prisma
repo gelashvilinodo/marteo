@@ -255,6 +255,8 @@ model Business {
   name            String
   category        String       @default("OTHER")
   logoUrl         String?
+  // marteoShop-ის მისამართი (/shop/<shopSlug>): სახელიდან ერთხელ იქმნება და აღარ იცვლება.
+  shopSlug        String?      @unique
 
   phone       String?
   email       String?

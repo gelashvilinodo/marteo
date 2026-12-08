@@ -1,14 +1,16 @@
 import { notFound } from "next/navigation";
 import { getAdminUser } from "@/lib/admin/authorization";
+import StorefrontBrowser, { type StorefrontSearchParams } from "@/components/shop/StorefrontBrowser";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "marteoShop", robots: { index: false, follow: false } };
 
-export default async function MarteoShopLandingPage() {
+export default async function MarteoShopLandingPage({ searchParams }: { searchParams: Promise<StorefrontSearchParams> }) {
     // ჯერ მხოლოდ ადმინ პანელიდან იხსნება; სხვებისთვის გვერდი არ არსებობს.
     if (!await getAdminUser()) notFound();
 
-    return <main className="flex min-h-dvh items-center justify-center bg-background p-6">
-        <h1 className="text-3xl font-semibold text-text-primary">marteoShop</h1>
-    </main>;
+    return <StorefrontBrowser basePath="/shop" searchParams={await searchParams} allHeading="ყველა პროდუქტი"
+        hero={<section aria-labelledby="shop-hero" className="py-8 sm:py-10">
+            <h1 id="shop-hero" className="text-2xl font-bold sm:text-3xl">ქართული ბიზნესების პროდუქტები ერთ სივრცეში</h1>
+            <p className="mt-2 max-w-2xl text-text-secondary">აირჩიეთ კატეგორია ან მოძებნეთ სასურველი პროდუქტი.</p>
+        </section>} />;
 }

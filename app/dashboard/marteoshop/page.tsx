@@ -5,6 +5,8 @@ import { hasBusinessFeature } from "@/lib/business/business-mode";
 import { createPgReader } from "@/lib/database/pg-reader";
 import { canSeeMarteoShop } from "@/lib/marteoshop/access";
 import { getShopProductList } from "@/lib/marteoshop/list";
+import { ensureShopSlug, shopPageUrl } from "@/lib/marteoshop/shop-slug";
+import { createPrismaClient } from "@/lib/prisma";
 import MarteoShopView from "@/components/dashboard/marteoshop/MarteoShopView";
 
 export const metadata = { title: "marteoShop - MARTEO" };
@@ -25,6 +27,9 @@ export default async function MarteoShopDashboardPage({ searchParams }: { search
 
     const reader = createPgReader();
     const list = await getShopProductList(reader, membership.businessId, q, page).finally(() => reader.$disconnect());
+    // მაღაზიის მისამართი პირველად აქ იქმნება (ბიზნესის სახელიდან) და შემდეგ აღარ იცვლება.
+    const prisma = createPrismaClient();
+    const slug = await ensureShopSlug(prisma, membership.businessId).finally(() => prisma.$disconnect());
 
-    return <MarteoShopView allowMaterials={hasBusinessFeature(membership.business.mode, "manufacturing")} list={list} q={q} />;
+    return <MarteoShopView allowMaterials={hasBusinessFeature(membership.business.mode, "manufacturing")} list={list} q={q} shopUrl={slug ? shopPageUrl(slug) : null} />;
 }
