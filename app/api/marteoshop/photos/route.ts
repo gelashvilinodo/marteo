@@ -1,5 +1,6 @@
 import { getPgDashboardContext } from "@/lib/auth/pg-dashboard-context";
-import { marteoShopApiDenied } from "@/lib/marteoshop/access";
+import { apiAccessDenied } from "@/lib/business/access";
+import { marteoShopHidden } from "@/lib/marteoshop/access";
 import { ProductImageError, uploadProductImage } from "@/lib/purchases/product-images";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -7,7 +8,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 // ფოტო ჯერ მხოლოდ საცავში ინახება; მაღაზიის პროდუქტზე გამოქვეყნებისას მიება.
 // გამოუქვეყნებელ ფოტოს ღამის გასუფთავება 7 დღეში შლის (lib/storage/sweep-unused-images.mjs).
 export async function POST(request: Request) {
-    const denied = await marteoShopApiDenied();
+    const denied = await marteoShopHidden() ?? await apiAccessDenied("OWNER", "edit", { feature: "stock" });
     if (denied) return denied;
     if (request.headers.get("origin") !== new URL(request.url).origin) return json({ success: false, message: "მოთხოვნის წყარო დაუშვებელია." }, 403);
     const businessId = (await getPgDashboardContext())?.membership?.businessId;

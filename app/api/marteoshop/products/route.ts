@@ -1,5 +1,6 @@
 import { getPgDashboardContext } from "@/lib/auth/pg-dashboard-context";
-import { marteoShopApiDenied } from "@/lib/marteoshop/access";
+import { apiAccessDenied } from "@/lib/business/access";
+import { marteoShopHidden } from "@/lib/marteoshop/access";
 import { ShopPublishError, parsePublishPayload, publishShopProduct } from "@/lib/marteoshop/publish";
 import { createPrismaClient } from "@/lib/prisma";
 
@@ -7,7 +8,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 /** ახალი პროდუქტის გამოქვეყნება marteoShop-ში. */
 export async function POST(request: Request) {
-    const denied = await marteoShopApiDenied();
+    const denied = await marteoShopHidden() ?? await apiAccessDenied("OWNER", "edit", { feature: "stock" });
     if (denied) return denied;
     if (request.headers.get("origin") !== new URL(request.url).origin) return json({ success: false, message: "მოთხოვნის წყარო დაუშვებელია." }, 403);
     const businessId = (await getPgDashboardContext())?.membership?.businessId;

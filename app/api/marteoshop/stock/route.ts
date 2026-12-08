@@ -1,14 +1,15 @@
 import { getPgDashboardContext } from "@/lib/auth/pg-dashboard-context";
 import { hasBusinessFeature } from "@/lib/business/business-mode";
 import { createPgReader } from "@/lib/database/pg-reader";
-import { marteoShopApiDenied } from "@/lib/marteoshop/access";
+import { apiAccessDenied } from "@/lib/business/access";
+import { marteoShopHidden } from "@/lib/marteoshop/access";
 import { getShopStockPage } from "@/lib/marteoshop/stock-picker";
 import { isStockId } from "@/lib/marteoshop/draft";
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 
 export async function GET(request: Request) {
-    const denied = await marteoShopApiDenied();
+    const denied = await marteoShopHidden() ?? await apiAccessDenied("OWNER", "edit", { feature: "stock" });
     if (denied) return denied;
     const context = await getPgDashboardContext();
     const membership = context?.membership;

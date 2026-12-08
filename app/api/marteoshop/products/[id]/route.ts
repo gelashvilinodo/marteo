@@ -1,5 +1,6 @@
 import { getPgDashboardContext } from "@/lib/auth/pg-dashboard-context";
-import { marteoShopApiDenied } from "@/lib/marteoshop/access";
+import { apiAccessDenied } from "@/lib/business/access";
+import { marteoShopHidden } from "@/lib/marteoshop/access";
 import { createPrismaClient } from "@/lib/prisma";
 import { getShopProductForEdit } from "@/lib/marteoshop/edit";
 import { ShopPublishError, parsePublishPayload, updateShopProduct } from "@/lib/marteoshop/publish";
@@ -7,8 +8,8 @@ import { ShopPublishError, parsePublishPayload, updateShopProduct } from "@/lib/
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 type Context = { params: Promise<{ id: string }> };
 
-async function guard(request: Request) {
-    const denied = await marteoShopApiDenied();
+// denied: წვდომის შემოწმება, რომელსაც ყოველი handler თავად აკეთებს; აქ დანარჩენი (წყარო, ბიზნესი).
+async function guard(request: Request, denied: Response | null) {
     if (denied) return { denied };
     if (request.method !== "GET" && request.headers.get("origin") !== new URL(request.url).origin) return { denied: json({ success: false, message: "მოთხოვნის წყარო დაუშვებელია." }, 403) };
     const businessId = (await getPgDashboardContext())?.membership?.businessId;
@@ -18,7 +19,7 @@ async function guard(request: Request) {
 
 /** რედაქტირების ფანჯრისთვის: შენახული პროდუქტი მარაგის ვარიანტებით. */
 export async function GET(request: Request, context: Context) {
-    const { denied, businessId } = await guard(request);
+    const { denied, businessId } = await guard(request, await marteoShopHidden() ?? await apiAccessDenied("OWNER", "edit", { feature: "stock" }));
     if (denied) return denied;
     const { id } = await context.params;
     const prisma = createPrismaClient();
@@ -36,7 +37,7 @@ export async function GET(request: Request, context: Context) {
 
 /** რედაქტირების შენახვა: იგივე მონაცემები და შემოწმება, რაც გამოქვეყნებისას. */
 export async function PUT(request: Request, context: Context) {
-    const { denied, businessId } = await guard(request);
+    const { denied, businessId } = await guard(request, await marteoShopHidden() ?? await apiAccessDenied("OWNER", "edit", { feature: "stock" }));
     if (denied) return denied;
     let body: unknown;
     try { body = await request.json(); } catch { return json({ success: false, message: "მონაცემები არასწორია." }, 400); }
@@ -56,7 +57,7 @@ export async function PUT(request: Request, context: Context) {
 
 /** მაღაზიიდან დამალვა ან ისევ გამოჩენა: { hidden: boolean }. */
 export async function PATCH(request: Request, context: Context) {
-    const { denied, businessId } = await guard(request);
+    const { denied, businessId } = await guard(request, await marteoShopHidden() ?? await apiAccessDenied("OWNER", "edit", { feature: "stock" }));
     if (denied) return denied;
     let hidden: unknown;
     try { hidden = (await request.json() as { hidden?: unknown }).hidden; } catch { /* ქვემოთ */ }
@@ -77,7 +78,7 @@ export async function PATCH(request: Request, context: Context) {
 
 /** მაღაზიიდან წაშლა. მარაგი არ იცვლება; ფოტოებს ღამის გასუფთავება შლის. */
 export async function DELETE(request: Request, context: Context) {
-    const { denied, businessId } = await guard(request);
+    const { denied, businessId } = await guard(request, await marteoShopHidden() ?? await apiAccessDenied("OWNER", "edit", { feature: "stock" }));
     if (denied) return denied;
     const { id } = await context.params;
     const prisma = createPrismaClient();
