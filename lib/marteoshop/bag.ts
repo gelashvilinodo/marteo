@@ -31,7 +31,11 @@ export type ShopCartLine = {
     // პროდუქტი ბიზნესმა დამალა — ყიდვა აღარ შეიძლება, მაგრამ ხაზი ჩანს, რომ მყიდველმა წაშალოს.
     hidden: boolean;
     unit: string | null;
+    /** ამავე პროდუქტის ყველა ვარიანტი (მიმდინარის ჩათვლით) — კალათიდან ფერის / ზომის შესაცვლელად. */
+    options: ShopCartOption[];
 };
+
+export type ShopCartOption = { id: string; color: string; hex: string; size: string | null; price: string; stock: string; photoUrl: string | null };
 
 /** კალათის გვერდის ხაზები: ფასი და მარაგი ყოველთვის ახლანდელია (მთავარი მარაგიდან). */
 export async function getShopCartLines(reader: Reader, customerId: string): Promise<ShopCartLine[]> {
@@ -41,7 +45,14 @@ export async function getShopCartLines(reader: Reader, customerId: string): Prom
             c.name color, c.hex, v.size, v.price::text price, greatest(${goodStockSql}, 0)::text stock,
             (SELECT ph.url FROM "ShopProductPhoto" ph WHERE ph."colorId" = c.id ORDER BY ph.position LIMIT 1) "photoUrl",
             sp."hiddenAt" IS NOT NULL hidden,
-            (SELECT m.unit FROM "Material" m WHERE m.id = v."materialId") unit
+            (SELECT m.unit FROM "Material" m WHERE m.id = v."materialId") unit,
+            -- შიდა ალიასი v ჩრდილავს გარეს, რომ goodStockSql ყოველ ვარიანტზე ითვლიდეს.
+            (SELECT coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'color', oc.name, 'hex', oc.hex, 'size', v.size,
+                    'price', v.price::text, 'stock', greatest(${goodStockSql}, 0)::text,
+                    'photoUrl', (SELECT ph.url FROM "ShopProductPhoto" ph WHERE ph."colorId" = oc.id ORDER BY ph.position LIMIT 1))
+                    ORDER BY oc.position, v.position), '[]'::jsonb)
+                FROM "ShopProductVariant" v JOIN "ShopProductColor" oc ON oc.id = v."colorId"
+                WHERE v."shopProductId" = sp.id) options
         FROM "ShopCartItem" ci
         JOIN "ShopProductVariant" v ON v.id = ci."variantId"
         JOIN "ShopProduct" sp ON sp.id = v."shopProductId"
@@ -53,6 +64,10 @@ export async function getShopCartLines(reader: Reader, customerId: string): Prom
     for (const row of rows) {
         row.price = new Decimal(row.price).toFixed(2);
         row.stock = new Decimal(row.stock).toString();
+        for (const option of row.options) {
+            option.price = new Decimal(option.price).toFixed(2);
+            option.stock = new Decimal(option.stock).toString();
+        }
     }
     return rows;
 }

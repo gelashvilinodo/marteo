@@ -18,6 +18,8 @@ type ShopBagValue = {
     /** რიცხვი მაშინვე იცვლება. Promise ბაზის პასუხს ელოდება (true — შენახულია); „ყიდვა“ ამას ელოდება გადასვლამდე. */
     addToCart: (variantId: string, quantity?: number) => Promise<boolean>;
     setCartQuantity: (variantId: string, quantity: number) => Promise<boolean>;
+    /** კალათის ხაზის ფერის / ზომის შეცვლა: ძველი ვარიანტი ქრება, ახალი იმავე რაოდენობით ჩნდება (უკვე თუ იყო — ემატება). */
+    replaceCartVariant: (fromVariantId: string, toVariantId: string, quantity: number) => Promise<boolean>;
     notify: (text: string, tone?: "ok" | "error") => void;
 };
 
@@ -124,6 +126,31 @@ export function ShopBagProvider({ initialBag, children }: { initialBag: ShopBagS
         return false;
     }, [cart, requireLogin, begin, handleFailure, notify]);
 
+    const replaceCartVariant = useCallback(async (fromVariantId: string, toVariantId: string, quantity: number) => {
+        if (!requireLogin("cart")) return false;
+        const previous = { from: cart[fromVariantId] ?? 0, to: cart[toVariantId] ?? 0 };
+        const apply = (from: number, to: number) => setCart(current => {
+            const next = { ...current };
+            if (from > 0) next[fromVariantId] = from; else delete next[fromVariantId];
+            if (to > 0) next[toVariantId] = to; else delete next[toVariantId];
+            return next;
+        });
+        apply(0, previous.to + quantity);
+        const isLatest = begin(`cart:${fromVariantId}`);
+        const { ok, status, data } = await send("/api/shop/cart", { mode: "replace", fromVariantId, variantId: toVariantId, quantity });
+        if (!isLatest()) return ok;
+        if (ok) {
+            if (typeof data.quantity === "number" && data.quantity !== previous.to + quantity) {
+                apply(0, data.quantity);
+                if (data.limited) notify("მარაგში მეტი აღარ არის — რაოდენობა შემცირდა.", "error");
+            }
+            return true;
+        }
+        apply(previous.from, previous.to);
+        handleFailure(status, data, "ფერი / ზომა ვერ შეიცვალა. სცადეთ ხელახლა.");
+        return false;
+    }, [cart, requireLogin, begin, handleFailure, notify]);
+
     const addToCart = useCallback((variantId: string, quantity = 1) => changeCart(variantId, quantity, "add"), [changeCart]);
     const setCartQuantity = useCallback((variantId: string, quantity: number) => changeCart(variantId, quantity, "set"), [changeCart]);
 
@@ -134,8 +161,8 @@ export function ShopBagProvider({ initialBag, children }: { initialBag: ShopBagS
         cart,
         // ერთი სახის პროდუქტი (ერთი ფერი + ზომა) ერთად ითვლება, რამდენი ცალიც არ უნდა იყოს — ცალები კალათის გვერდზე ჩანს.
         cartCount: customer ? Object.values(cart).filter(quantity => quantity > 0).length : 0,
-        addToCart, setCartQuantity, notify,
-    }), [customer, favorites, toggleFavorite, cart, addToCart, setCartQuantity, notify]);
+        addToCart, setCartQuantity, replaceCartVariant, notify,
+    }), [customer, favorites, toggleFavorite, cart, addToCart, setCartQuantity, replaceCartVariant, notify]);
 
     return <ShopBagContext.Provider value={value}>
         {children}

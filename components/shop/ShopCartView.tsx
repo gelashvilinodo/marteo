@@ -1,90 +1,103 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import type { ShopCartLine } from "@/lib/marteoshop/bag";
 import { useShopBag } from "@/components/shop/ShopBag";
 import ShopEmptyState from "@/components/shop/ShopEmptyState";
 import AnimatedPrice from "@/components/shop/AnimatedPrice";
+import CartRow from "@/components/shop/CartRow";
+import CartInfoLine from "@/components/shop/CartInfoLine";
 
-const stepButton = "flex h-10 w-10 items-center justify-center rounded-full text-lg font-semibold transition hover:bg-black/5 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-white/10";
+/** ქარდის გასაღები ფერის / ზომის შეცვლისას არ იცვლება, რომ ქარდი თავის ადგილას დარჩეს და ანიმაცია არ გაწყდეს. */
+type Row = { key: string; line: ShopCartLine };
+
+const toRows = (lines: ShopCartLine[]): Row[] => lines.map(line => ({ key: line.variantId, line }));
 
 /**
- * კალათის ხაზები. რაოდენობა და წაშლა მაშინვე ჩანს (ShopBag), ბაზა ფონზე ინახავს.
+ * კალათის გვერდი: ლაიმისფერი ზოლი, სათაური, ქარდები და შეჯამება.
+ * რაოდენობა, წაშლა და ფერის / ზომის შეცვლა მაშინვე ჩანს (ShopBag), ბაზა ფონზე ინახავს.
  * ფასი და მარაგი სერვერიდან ახლანდელია; ამოწურული / დამალული ხაზი ჯამში არ ითვლება.
  */
 export default function ShopCartView({ lines }: { lines: ShopCartLine[] }) {
-    const { cart, setCartQuantity } = useShopBag();
-    const shown = lines.filter(line => (cart[line.variantId] ?? 0) > 0);
+    const router = useRouter();
+    const { cart, setCartQuantity, replaceCartVariant } = useShopBag();
+    const [rows, setRows] = useState(() => toRows(lines));
+    /** წაშლის ანიმაციაში მყოფი ქარდები: კალათაში უკვე 0-ია, მაგრამ ქარდი ჯერ ჩანს. */
+    const [leaving, setLeaving] = useState<Set<string>>(() => new Set());
 
-    if (!shown.length) return <ShopEmptyState icon="solar:cart-large-2-bold" title="კალათა ცარიელია" text="დაამატეთ პროდუქტი ქარდიდან ან პროდუქტის გვერდიდან." />;
+    // სერვერიდან ახალი ხაზები (router.refresh) — ის არის სწორი.
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- სერვერის მნიშვნელობასთან სინქრონი
+        setRows(toRows(lines));
+    }, [lines]);
 
-    const rows = shown.map(line => {
-        const quantity = cart[line.variantId];
-        const stock = Math.floor(Number(line.stock));
-        const available = !line.hidden && stock > 0;
-        return { line, quantity, stock, available, total: available ? Number(line.price) * Math.min(quantity, stock) : 0 };
+    const inCart = (row: Row) => (cart[row.line.variantId] ?? 0) > 0;
+    const shown = rows.filter(row => inCart(row) || leaving.has(row.key));
+    const counted = rows.filter(inCart).map(row => {
+        const quantity = cart[row.line.variantId];
+        const stock = Math.floor(Number(row.line.stock));
+        const available = !row.line.hidden && stock > 0;
+        const units = available ? Math.min(quantity, stock) : 0;
+        return { units, total: Number(row.line.price) * units };
     });
-    const subtotal = rows.reduce((sum, row) => sum + row.total, 0);
-    const units = rows.reduce((sum, row) => sum + (row.available ? Math.min(row.quantity, row.stock) : 0), 0);
+    const subtotal = counted.reduce((sum, row) => sum + row.total, 0);
+    const units = counted.reduce((sum, row) => sum + row.units, 0);
 
-    return <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <ul className="space-y-3">
-            {rows.map(({ line, quantity, stock, available, total }) => {
-                const href = `/shop/p/${line.productId}`;
-                const warning = line.hidden ? "ეს პროდუქტი აღარ იყიდება"
-                    : stock <= 0 ? "მარაგში აღარ არის"
-                    : quantity > stock ? `მარაგშია მხოლოდ ${stock} ${line.unit ?? "ცალი"}` : "";
-                return <li key={line.variantId} className="flex gap-3 rounded-[24px] bg-surface p-2.5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] sm:gap-4 sm:p-3">
-                    <Link href={href} className={`relative aspect-square w-24 shrink-0 overflow-hidden rounded-[18px] bg-white sm:w-32 ${available ? "" : "opacity-50"}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {line.photoUrl ? <img src={line.photoUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-                            : <span className="absolute inset-0 flex items-center justify-center bg-background"><Icon icon="solar:gallery-linear" className="h-8 w-8 text-text-secondary opacity-40" /></span>}
-                    </Link>
-                    <div className="flex min-w-0 flex-1 flex-col py-1">
-                        <div className="flex items-start gap-2">
-                            <div className="min-w-0 flex-1">
-                                <Link href={href} className="line-clamp-2 break-words font-bold leading-snug hover:underline">{line.productName}</Link>
-                                <p className="truncate text-sm text-text-secondary">{line.businessName}</p>
-                            </div>
-                            <button type="button" onClick={() => void setCartQuantity(line.variantId, 0)} aria-label={`${line.productName} — კალათიდან წაშლა`} title="წაშლა"
-                                className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-secondary transition hover:bg-delete/10 hover:text-delete">
-                                <Icon icon="solar:trash-bin-minimalistic-linear" className="h-5 w-5" aria-hidden="true" />
-                            </button>
-                        </div>
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                            <span className="inline-flex items-center gap-1.5"><span className="h-3.5 w-3.5 rounded-full border border-black/10" style={{ backgroundColor: line.hex }} />{line.color}</span>
-                            {line.size && <span className="text-text-secondary">ზომა: <span className="font-semibold text-text-primary">{line.size}</span></span>}
-                        </p>
-                        {warning && <p className="mt-1 text-sm font-medium text-danger">{warning}</p>}
-                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-                            {available ? <div className="flex items-center rounded-full bg-black/[0.05] dark:bg-white/10">
-                                <button type="button" aria-label="რაოდენობის შემცირება" disabled={quantity <= 1}
-                                    onClick={() => void setCartQuantity(line.variantId, Math.min(quantity, stock) - 1)} className={stepButton}>−</button>
-                                <span aria-live="polite" className="min-w-8 text-center font-semibold">{Math.min(quantity, stock)}</span>
-                                <button type="button" aria-label="რაოდენობის გაზრდა" disabled={quantity >= stock}
-                                    onClick={() => void setCartQuantity(line.variantId, Math.min(quantity, stock) + 1)} className={stepButton}>+</button>
-                            </div> : <span />}
-                            <p className="text-lg font-bold text-[var(--shop-price,var(--color-text-primary))]">{available ? <AnimatedPrice value={total} origin="right" /> : "—"}</p>
-                        </div>
-                    </div>
-                </li>;
-            })}
-        </ul>
+    function replace(row: Row, variantId: string) {
+        const option = row.line.options.find(item => item.id === variantId);
+        if (!option) return;
+        const before = rows;
+        const quantity = Math.max(1, cart[row.line.variantId] ?? 1);
+        // ახალი ფერი / ზომა უკვე სხვა ქარდადაა — ისინი ერთდება და ეს ქარდი ქრება.
+        setRows(current => current.some(other => other.key !== row.key && other.line.variantId === variantId)
+            ? current.filter(other => other.key !== row.key)
+            : current.map(other => other.key !== row.key ? other : {
+                key: other.key,
+                line: { ...other.line, variantId, color: option.color, hex: option.hex, size: option.size, price: option.price, stock: option.stock, photoUrl: option.photoUrl },
+            }));
+        void replaceCartVariant(row.line.variantId, variantId, quantity).then(ok => {
+            if (!ok) { setRows(before); router.refresh(); }
+        });
+    }
 
-        <aside className="rounded-[24px] bg-surface p-5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] lg:sticky lg:top-6">
-            <h2 className="text-lg font-bold">შეჯამება</h2>
-            <dl className="mt-4 space-y-2 text-sm">
-                <div className="flex justify-between"><dt className="text-text-secondary">პროდუქტი</dt><dd>{units} ერთეული</dd></div>
-                <div className="flex justify-between"><dt className="text-text-secondary">მიწოდება</dt><dd className="text-text-secondary">გაფორმებისას</dd></div>
-                <div className="flex justify-between border-t border-border pt-3 text-base font-bold"><dt>ჯამი</dt><dd><AnimatedPrice value={subtotal} origin="right" /></dd></div>
-            </dl>
-            {/* შეკვეთის გაფორმება შემდეგი ეტაპია. */}
-            <button type="button" disabled title="შეკვეთის გაფორმება მალე დაემატება"
-                className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-[var(--shop-on-primary,#fff)] disabled:cursor-not-allowed disabled:opacity-60">
-                <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />შეკვეთის გაფორმება
-            </button>
-            <p className="mt-2 text-center text-xs text-text-secondary">გაფორმება მალე დაემატება</p>
-        </aside>
-    </div>;
+    if (!shown.length) return <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+        <h1 className="mb-6 text-2xl font-bold sm:text-3xl">კალათა</h1>
+        <ShopEmptyState icon="solar:cart-large-2-bold" title="კალათა ცარიელია" text="დაამატეთ პროდუქტი ქარდიდან ან პროდუქტის გვერდიდან." />
+    </main>;
+
+    return <>
+        <CartInfoLine />
+        <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+            <h1 className="mb-6 text-2xl font-bold sm:text-3xl">კალათა</h1>
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <ul className="-mb-3">
+                    {shown.map(row => <CartRow key={row.key} line={row.line} quantity={cart[row.line.variantId] ?? 0}
+                        onRemove={() => {
+                            setLeaving(current => new Set(current).add(row.key));
+                            void setCartQuantity(row.line.variantId, 0);
+                        }}
+                        onGone={() => setLeaving(current => { const next = new Set(current); next.delete(row.key); return next; })}
+                        onQuantity={quantity => void setCartQuantity(row.line.variantId, quantity)}
+                        onReplace={variantId => replace(row, variantId)} />)}
+                </ul>
+
+                <aside className="rounded-[24px] bg-surface p-5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] lg:sticky lg:top-14">
+                    <h2 className="text-lg font-bold">შეჯამება</h2>
+                    <dl className="mt-4 space-y-2 text-sm">
+                        <div className="flex justify-between"><dt className="text-text-secondary">პროდუქტი</dt><dd>{units} ერთეული</dd></div>
+                        <div className="flex justify-between"><dt className="text-text-secondary">მიწოდება</dt><dd className="text-text-secondary">გაფორმებისას</dd></div>
+                        <div className="flex justify-between border-t border-border pt-3 text-base font-bold"><dt>ჯამი</dt><dd><AnimatedPrice value={subtotal} origin="right" /></dd></div>
+                    </dl>
+                    {/* შეკვეთის გაფორმება შემდეგი ეტაპია. */}
+                    <button type="button" disabled title="შეკვეთის გაფორმება მალე დაემატება"
+                        className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-[var(--shop-on-primary,#fff)] disabled:cursor-not-allowed disabled:opacity-60">
+                        <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />შეკვეთის გაფორმება
+                    </button>
+                    <p className="mt-2 text-center text-xs text-text-secondary">გაფორმება მალე დაემატება</p>
+                </aside>
+            </div>
+        </main>
+    </>;
 }
