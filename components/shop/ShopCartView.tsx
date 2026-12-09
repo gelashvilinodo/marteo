@@ -5,8 +5,8 @@ import { Icon } from "@iconify/react";
 import type { ShopCartLine } from "@/lib/marteoshop/bag";
 import { useShopBag } from "@/components/shop/ShopBag";
 import ShopEmptyState from "@/components/shop/ShopEmptyState";
+import AnimatedPrice from "@/components/shop/AnimatedPrice";
 
-const money = (value: number) => `${value.toLocaleString("ka-GE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
 const stepButton = "flex h-10 w-10 items-center justify-center rounded-full text-lg font-semibold transition hover:bg-black/5 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-white/10";
 
 /**
@@ -65,7 +65,7 @@ export default function ShopCartView({ lines }: { lines: ShopCartLine[] }) {
                                 <button type="button" aria-label="რაოდენობის გაზრდა" disabled={quantity >= stock}
                                     onClick={() => void setCartQuantity(line.variantId, Math.min(quantity, stock) + 1)} className={stepButton}>+</button>
                             </div> : <span />}
-                            <p className="text-lg font-bold text-[var(--shop-price,var(--color-text-primary))]">{available ? money(total) : "—"}</p>
+                            <p className="text-lg font-bold text-[var(--shop-price,var(--color-text-primary))]">{available ? <AnimatedPrice value={total} origin="right" /> : "—"}</p>
                         </div>
                     </div>
                 </li>;
@@ -77,7 +77,7 @@ export default function ShopCartView({ lines }: { lines: ShopCartLine[] }) {
             <dl className="mt-4 space-y-2 text-sm">
                 <div className="flex justify-between"><dt className="text-text-secondary">პროდუქტი</dt><dd>{units} ერთეული</dd></div>
                 <div className="flex justify-between"><dt className="text-text-secondary">მიწოდება</dt><dd className="text-text-secondary">გაფორმებისას</dd></div>
-                <div className="flex justify-between border-t border-border pt-3 text-base font-bold"><dt>ჯამი</dt><dd>{money(subtotal)}</dd></div>
+                <div className="flex justify-between border-t border-border pt-3 text-base font-bold"><dt>ჯამი</dt><dd><AnimatedPrice value={subtotal} origin="right" /></dd></div>
             </dl>
             {/* შეკვეთის გაფორმება შემდეგი ეტაპია. */}
             <button type="button" disabled title="შეკვეთის გაფორმება მალე დაემატება"

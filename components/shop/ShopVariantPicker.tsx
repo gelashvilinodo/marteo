@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import type { StorefrontCard } from "@/lib/marteoshop/storefront";
+import AnimatedPrice from "@/components/shop/AnimatedPrice";
 
-const money = (value: string) => `${Number(value).toLocaleString("ka-GE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
 
 /**
  * ქარდიდან კალათაში / ყიდვაზე, როცა პროდუქტს რამდენიმე ფერი ან ზომა აქვს: პატარა ფანჯარა ფერისა და ზომის ასარჩევად.
@@ -45,7 +45,7 @@ export default function ShopVariantPicker({ product, mode, onClose, onPick }: {
                 <Icon icon="solar:close-circle-linear" className="h-6 w-6" aria-hidden="true" />
             </button>
             <h2 id={`pick-${product.id}`} className="pr-10 text-lg font-bold leading-snug">{product.name}</h2>
-            <p className="mt-1 text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]">{money(variant.price)}</p>
+            <p className="mt-1 text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]"><AnimatedPrice value={Number(variant.price)} /></p>
 
             {colors.length > 1 && <fieldset className="mt-5">
                 <legend className="text-sm font-semibold">ფერი: <span className="font-normal text-text-secondary">{color}</span></legend>

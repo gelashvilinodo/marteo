@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { useShopBag } from "@/components/shop/ShopBag";
+import AnimatedPrice from "@/components/shop/AnimatedPrice";
 import type { ShopPageColor, ShopPageProduct } from "@/lib/marteoshop/product-page";
 
-const money = (value: string | number) => `${Number(value).toLocaleString("ka-GE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
 const inStock = (stock: string) => Number(stock) > 0;
 const colorHasStock = (color: ShopPageColor) => color.sizes.some(size => inStock(size.stock));
 // ფოტოების ისრები (დიდ ეკრანზე) და უკან დაბრუნება (ტელეფონზე) — ლაიმისფერი მრგვალი ღილაკები ფოტოზე.
@@ -251,42 +251,6 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
             <div className="mx-auto max-w-xl">{buyBar}</div>
         </div>
     </div>;
-}
-
-/**
- * ფასი, რომელიც რაოდენობის შეცვლისას ძველიდან ახალ მნიშვნელობამდე „გადაითვლება“ (~0.35 წმ) და ოდნავ „ხტება“.
- * reduced-motion-ზე უბრალოდ იცვლება.
- */
-function AnimatedPrice({ value, className }: { value: number; className: string }) {
-    const [shown, setShown] = useState(value);
-    const [bump, setBump] = useState(0);
-    const shownRef = useRef(value);
-
-    useEffect(() => {
-        const from = shownRef.current;
-        if (from === value) return;
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            shownRef.current = value;
-            setShown(value);
-            return;
-        }
-        setBump(count => count + 1);
-        const start = performance.now();
-        let frame = requestAnimationFrame(function step(now) {
-            const t = Math.min(1, (now - start) / 350);
-            const eased = 1 - (1 - t) ** 3;
-            const current = t >= 1 ? value : from + (value - from) * eased;
-            shownRef.current = current;
-            setShown(current);
-            if (t < 1) frame = requestAnimationFrame(step);
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [value]);
-
-    // შუალედური რიცხვები თეთრამდე მრგვალდება, რომ ციფრები არ „ციმციმებდეს“.
-    return <span className={className}>
-        <span key={bump} className={`inline-block tabular-nums ${bump ? "shop-price-bump" : ""}`}>{money(shown === value ? value : Math.round(shown))}</span>
-    </span>;
 }
 
 function ShopLogo({ url }: { url: string | null }) {
