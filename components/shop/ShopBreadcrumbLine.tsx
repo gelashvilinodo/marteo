@@ -36,7 +36,7 @@ export default function ShopBreadcrumbLine({ items }: { items: ShopCrumb[] }) {
     }, [items]);
 
     // z-10: ფასის ზოლის (.shop-buy-bar, z-[5]) ზემოთ, რომ გადახვევისას ის ამ ზოლის ქვეშ შევიდეს; ჰედერის (z-30) მენიუს ქვეშ.
-    return <div className="sticky top-0 z-10 bg-[var(--shop-logo,var(--color-accent))] text-[13px] font-medium text-[var(--shop-on-primary,#fff)]">
+    return <div className="sticky top-0 z-20 bg-[var(--shop-logo,var(--color-accent))] text-[13px] font-medium text-[var(--shop-on-primary,#fff)]">
         <nav ref={scrollRef} aria-label="გზა" className="mx-auto h-8 max-w-7xl overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <ol className="flex h-full w-max min-w-full items-center gap-1.5 whitespace-nowrap px-4 sm:px-6">
                 {items.map((item, index) => {

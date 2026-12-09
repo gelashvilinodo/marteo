@@ -17,7 +17,7 @@ export default function ShopInfoLine({ shops, products }: { shops: number; produ
     </>;
     const delivery = <Item icon="solar:delivery-linear">მიწოდება მთელი საქართველოს მასშტაბით</Item>;
 
-    return <div className="sticky top-0 z-10 bg-[var(--shop-logo,var(--color-accent))] text-[13px] font-medium text-[var(--shop-on-primary,#fff)]">
+    return <div className="sticky top-0 z-20 bg-[var(--shop-logo,var(--color-accent))] text-[13px] font-medium text-[var(--shop-on-primary,#fff)]">
         {/* დესკტოპი */}
         <div className="mx-auto hidden h-8 max-w-7xl items-center justify-between px-4 sm:px-6 md:flex">
             <p className="flex items-center gap-3">{stats}</p>
