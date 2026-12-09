@@ -23,13 +23,11 @@ export default async function MarteoShopFavoritesPage() {
         return items.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
     })().finally(() => reader.$disconnect()) : [];
 
+    if (customer && items.length) return <SavedList items={items} />;
+
     return <main className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="text-2xl font-bold sm:text-3xl">შენახულები</h1>
-            {items.length > 0 && <p className="text-sm text-text-secondary">{items.length} პროდუქტი</p>}
-        </div>
+        <h1 className="mb-6 text-2xl font-bold sm:text-3xl">შენახულები</h1>
         {!customer ? <ShopEmptyState icon="solar:heart-bold" title="შედით ანგარიშზე" text="შენახული პროდუქტების სანახავად შედით ანგარიშზე." login="favorite" />
-            : items.length ? <SavedList items={items} />
             : <ShopEmptyState icon="solar:heart-bold" title="შენახულები ცარიელია" text="პროდუქტის ქარდზე გულს დააჭირეთ და აქ გამოჩნდება." />}
     </main>;
 }
