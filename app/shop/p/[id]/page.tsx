@@ -3,10 +3,9 @@ import { getAdminUser } from "@/lib/admin/authorization";
 import { createPgReader } from "@/lib/database/pg-reader";
 import { SHOP_CATEGORIES } from "@/lib/marteoshop/categories";
 import { getShopProductPage } from "@/lib/marteoshop/product-page";
-import { getStorefront } from "@/lib/marteoshop/storefront";
 import ShopBreadcrumbLine, { type ShopCrumb } from "@/components/shop/ShopBreadcrumbLine";
 import ShopProductView from "@/components/shop/ShopProductView";
-import StorefrontCard from "@/components/shop/StorefrontCard";
+import ShopRelatedRow from "@/components/shop/ShopRelatedRow";
 
 export const dynamic = "force-dynamic";
 
@@ -16,18 +15,12 @@ export default async function MarteoShopProductPage({ params }: { params: Promis
     const { id } = await params;
 
     const reader = createPgReader();
-    const [product, sameShop] = await (async () => {
-        const found = await getShopProductPage(reader, id);
-        if (!found) return [null, null] as const;
-        return [found, await getStorefront(reader, { category: "", q: "", page: 1, businessId: found.businessId })] as const;
-    })().finally(() => reader.$disconnect());
+    const product = await getShopProductPage(reader, id).finally(() => reader.$disconnect());
     if (!product) notFound();
 
     const [groupKey] = product.category.split("/");
     const group = SHOP_CATEGORIES.find(item => item.key === groupKey);
     const sub = group?.children.find(child => child.key === product.category);
-    const related = (sameShop?.items ?? []).filter(item => item.id !== product.id).slice(0, 4);
-    const sizes = [...new Set(product.colors.flatMap(color => color.sizes.map(size => size.size).filter(Boolean)))];
 
     // გზა ლაიმისფერ ზოლშია (ShopBreadcrumbLine), როგორც მთავარ გვერდზე ინფორმაციის ზოლი.
     const crumbs: ShopCrumb[] = [
@@ -40,32 +33,11 @@ export default async function MarteoShopProductPage({ params }: { params: Promis
     return <div>
         <ShopBreadcrumbLine items={crumbs} />
         <main className="mx-auto max-w-7xl px-4 pb-16 pt-4 sm:px-6 lg:pt-5">
-            {/* აღწერა და დეტალები ShopProductView-შია: ტელეფონზე ფასის ზოლი მათ შემდეგ ჩერდება. */}
-            <ShopProductView product={product}>
-                <div className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                    <section aria-labelledby="shop-description" className="min-w-0 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-6">
-                        <h2 id="shop-description" className="mb-3 text-lg font-semibold">აღწერა</h2>
-                        <p className="whitespace-pre-line break-words text-text-secondary">{product.description}</p>
-                    </section>
-                    <section aria-labelledby="shop-details" className="min-w-0 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-6">
-                        <h2 id="shop-details" className="mb-3 text-lg font-semibold">დეტალები</h2>
-                        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
-                            <dt className="text-text-secondary">ბრენდი</dt><dd className="break-words">{product.brand ?? "ბრენდის გარეშე"}</dd>
-                            {sub && <><dt className="text-text-secondary">კატეგორია</dt><dd>{sub.label}</dd></>}
-                            <dt className="text-text-secondary">ფერები</dt><dd className="break-words">{product.colors.map(color => color.name).join(", ")}</dd>
-                            {sizes.length > 0 && <><dt className="text-text-secondary">ზომები</dt><dd className="break-words">{sizes.join(", ")}</dd></>}
-                            <dt className="text-text-secondary">მაღაზია</dt><dd className="break-words">{product.businessName}</dd>
-                        </dl>
-                    </section>
-                </div>
-            </ShopProductView>
+            <ShopProductView product={product} categoryLabel={sub?.label ?? group?.label ?? null} />
 
-            {related.length > 0 && <section aria-labelledby="shop-related" className="mt-10 lg:mt-12">
-                <h2 id="shop-related" className="mb-4 text-xl font-semibold">ამავე მაღაზიიდან</h2>
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                    {related.map(item => <StorefrontCard key={item.id} product={item} />)}
-                </div>
-            </section>}
+            {/* ქვედა ზოლები (მაქს. 10 პროდუქტი თითოში) მხოლოდ მაშინ იტვირთება, როცა მათამდე ჩამოსქროლავენ. */}
+            <ShopRelatedRow productId={product.id} kind="shop" title="ამავე მაღაზიიდან" />
+            <ShopRelatedRow productId={product.id} kind="similar" title="მსგავსი პროდუქტები" />
         </main>
     </div>;
 }

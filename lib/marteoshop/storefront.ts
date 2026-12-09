@@ -1,5 +1,5 @@
 import "server-only";
-import { sql, Decimal, type Sql } from "@prisma/client-runtime-utils";
+import { sql, empty, Decimal, type Sql } from "@prisma/client-runtime-utils";
 import { SHOP_CATEGORIES } from "@/lib/marteoshop/categories";
 
 type Reader = { $queryRaw<T>(statement: Sql): Promise<T> };
@@ -49,7 +49,12 @@ export function parseShopCategory(value: unknown) {
  * მაღაზიაში ჩანს პროდუქტი, რომელიც ბიზნესს არ დაუმალავს და რომლის ერთ ვარიანტს მაინც აქვს დაუზიანებელი მარაგი.
  * მარაგი ყოველ ჯერზე მთავარი მარაგიდან ითვლება, ამიტომ შეკვეთით მოკლება აქაც მაშინვე ჩანს.
  */
-export async function getStorefront(reader: Reader, filters: { category: string; q: string; page: number; businessId?: string; productIds?: string[] }): Promise<Storefront> {
+export async function getStorefront(reader: Reader, filters: {
+    category: string; q: string; page: number; businessId?: string; productIds?: string[];
+    // პროდუქტის გვერდის ქვედა ზოლებისთვის: ეს პროდუქტი / ეს მაღაზია გამოირიცხება, რაოდენობა შეზღუდულია,
+    // და ეს ქვეკატეგორია (preferCategory) პირველ რიგში მოდის.
+    excludeProductId?: string; excludeBusinessId?: string; limit?: number; preferCategory?: string;
+}): Promise<Storefront> {
     const words = filters.q.slice(0, 150).split(/\s+/).filter(Boolean).slice(0, 8);
     const search = words.length
         ? words.map(word => sql`(v.name ILIKE ${`%${word}%`} OR v."businessName" ILIKE ${`%${word}%`})`).reduce((all, next) => sql`${all} AND ${next}`)
@@ -62,8 +67,11 @@ export async function getStorefront(reader: Reader, filters: { category: string;
     // „ამ მაღაზიის ყველა პროდუქტი“: მხოლოდ ერთი ბიზნესის პროდუქტები.
     const businessFilter = filters.businessId ? sql`v."businessId" = ${filters.businessId}` : sql`TRUE`;
     // შენახულების გვერდი: მხოლოდ ეს პროდუქტები.
-    const pageSize = filters.productIds ? Math.max(1, filters.productIds.length) : PAGE_SIZE;
+    const pageSize = filters.limit ? Math.max(1, Math.min(filters.limit, 48)) : filters.productIds ? Math.max(1, filters.productIds.length) : PAGE_SIZE;
     const idFilter = filters.productIds ? sql`v.id = ANY(${filters.productIds}::text[])` : sql`TRUE`;
+    const excludeFilter = sql`${filters.excludeProductId ? sql`v.id <> ${filters.excludeProductId}` : sql`TRUE`}
+        AND ${filters.excludeBusinessId ? sql`v."businessId" <> ${filters.excludeBusinessId}` : sql`TRUE`}`;
+    const preferOrder = filters.preferCategory && SUB_KEYS.has(filters.preferCategory) ? sql`(category = ${filters.preferCategory}) DESC,` : empty;
 
     const [row] = await reader.$queryRaw<{ snapshot: Storefront }[]>(sql`
         WITH stock AS MATERIALIZED (
@@ -79,7 +87,7 @@ export async function getStorefront(reader: Reader, filters: { category: string;
             GROUP BY sp.id, b.id
             HAVING count(*) FILTER (WHERE s.good > 0) > 0
         ), searched AS (
-            SELECT v.* FROM visible v WHERE ${search} AND ${businessFilter} AND ${idFilter}
+            SELECT v.* FROM visible v WHERE ${search} AND ${businessFilter} AND ${idFilter} AND ${excludeFilter}
         ), matching AS (
             SELECT v.* FROM searched v WHERE ${categoryFilter}
         ), pages AS (
@@ -87,7 +95,8 @@ export async function getStorefront(reader: Reader, filters: { category: string;
         ), paging AS (
             SELECT *, least(${filters.page}::bigint, "totalPages")::int "currentPage" FROM pages
         ), page_rows AS (
-            SELECT * FROM matching ORDER BY "publishedAt" DESC, id
+            SELECT *, row_number() OVER (ORDER BY ${preferOrder} "publishedAt" DESC, id) rank FROM matching
+            ORDER BY rank
             LIMIT ${pageSize} OFFSET (SELECT ("currentPage" - 1) * ${pageSize} FROM paging)
         ), counts AS (
             SELECT key, count(*)::int n FROM (
@@ -111,7 +120,7 @@ export async function getStorefront(reader: Reader, filters: { category: string;
                 'variants', coalesce((SELECT jsonb_agg(jsonb_build_object('id', s.id, 'color', c.name, 'hex', c.hex, 'size', s.size, 'price', s.price::text)
                         ORDER BY c.position, s.position)
                     FROM stock s JOIN "ShopProductColor" c ON c.id = s."colorId" WHERE s."shopProductId" = r.id AND s.good > 0), '[]'::jsonb)
-            ) ORDER BY r."publishedAt" DESC, r.id) FROM page_rows r), '[]'::jsonb)
+            ) ORDER BY r.rank) FROM page_rows r), '[]'::jsonb)
         ) snapshot FROM paging pg
     `);
     for (const item of row.snapshot.items) {

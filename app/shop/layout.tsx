@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getAdminUser } from "@/lib/admin/authorization";
@@ -16,8 +16,18 @@ import "./shop-theme.css";
 // სათაური მხოლოდ ადმინს: სხვებისთვის 404 გვერდზე „marteoShop“ არსად უნდა ეწეროს.
 export async function generateMetadata(): Promise<Metadata> {
     const robots = { index: false, follow: false };
-    return await getAdminUser() ? { title: "marteoShop", robots } : { robots };
+    if (!await getAdminUser()) return { robots };
+    // ტელეფონის მთავარ ეკრანზე ცალკე აპლიკაციად: მართეოს მანიფესტის ნაცვლად საკუთარი (ბმული ქვემოთ, layout-ში),
+    // iPhone-ისთვის — საკუთარი სახელი და ხატულა.
+    return {
+        title: "marteoShop", robots, manifest: null,
+        appleWebApp: { capable: true, title: "marteoShop", statusBarStyle: "black-translucent" },
+        icons: { apple: "/icons/marteoshop-180.png" },
+    };
 }
+
+// ბრაუზერის / აპლიკაციის ზედა ზოლი მაღაზიის მუქ ლურჯ ჰედერს ემთხვევა.
+export const viewport: Viewport = { themeColor: "#0f1c2e" };
 
 export default async function MarteoShopLayout({ children }: { children: ReactNode }) {
     if (!await getAdminUser()) notFound();
@@ -32,6 +42,8 @@ export default async function MarteoShopLayout({ children }: { children: ReactNo
     // ჰედერი აქაა, რომ გვერდებს შორის გადასვლისას ადგილზე დარჩეს და თავიდან არ ჩაიტვირთოს (ჩონჩხი მხოლოდ გვერდზეა).
     // სქროლავს მხოლოდ ჰედერის ქვემოთა ზოლი: ბოლოში „ზამბარისებრი“ მოძრაობა გვერდს ეხება, ჰედერი არ ინძრევა.
     return <div className="shop-theme fixed inset-0 flex flex-col overflow-clip bg-background text-text-primary">
+        {/* React ამ ბმულს head-ში გადაიტანს. use-credentials: მანიფესტი ადმინის ქუქის გარეშე 404-ს აბრუნებს. */}
+        <link rel="manifest" href="/shop/manifest.webmanifest" crossOrigin="use-credentials" />
         <ShopAuthProvider initialCustomer={customer && { email: customer.email, name: customer.name, avatarUrl: customer.avatarUrl }}>
             <ShopBagProvider initialBag={bag}>
                 <Suspense fallback={<ShopHeaderView />}><ShopHeader /></Suspense>

@@ -186,3 +186,11 @@ body:has(.shop-theme) {
   .shop-chip-marquee { overflow-x: auto; scrollbar-width: none; }
   .shop-chip-marquee-track { animation: none; }
 }
+
+/* ჰორიზონტალური ზოლები (ფერები, ზომები, „ამავე მაღაზიიდან“): ტელეფონზე სქროლბარი არ ჩანს (თითით სქროლავს),
+   მაუსით — თხელი ლაიმისფერი, რომ ჩანდეს, რომ ზოლი გრძელდება. */
+.shop-row-scroll { scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+@media (pointer: coarse) {
+  .shop-row-scroll { scrollbar-width: none; }
+  .shop-row-scroll::-webkit-scrollbar { display: none; }
+}
