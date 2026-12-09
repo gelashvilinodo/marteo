@@ -30,7 +30,9 @@ export default function SavedInfoLine({ count, total, ranged, inCart }: { count:
 
         const half = () => el.scrollWidth / 2;
         const tick = (time: number) => {
-            const delta = last ? Math.min(64, time - last) : 0;
+            // ნამდვილი გასული დრო: სხვა ანიმაციისას კადრები იშვიათდება და ზოლი არ უნდა ჩამორჩეს / გაჩერდეს.
+            // 500 მს-ზე მეტი მხოლოდ ფონიდან დაბრუნებისას ხდება — მაშინ არ ვხტებით.
+            const delta = last ? Math.min(500, time - last) : 0;
             last = time;
             if (!touching && time >= pausedUntil && el.offsetParent !== null) {
                 // scrollLeft-ს ზოგი ბრაუზერი მთელ პიქსელამდე ამრგვალებს, ამიტომ ზუსტ პოზიციას ცალკე ვინახავთ.
@@ -43,7 +45,14 @@ export default function SavedInfoLine({ count, total, ranged, inCart }: { count:
         frame = requestAnimationFrame(tick);
 
         const down = () => { touching = true; };
-        const up = () => { touching = false; pausedUntil = performance.now() + RESUME_MS; };
+        // თითის აშვებას მთელ ფანჯარაზე ვუსმენთ (ზოლს გარეთაც შეიძლება აუშვან), მაგრამ პაუზა მხოლოდ მაშინ,
+        // თუ შეხება ზოლზე დაიწყო — სხვაგან შეხება (მაგ. ქარდის გასრიალება) ზოლს არ აჩერებს.
+        const up = () => {
+            if (!touching) return;
+            touching = false;
+            pausedUntil = performance.now() + RESUME_MS;
+        };
+        const wheel = () => { pausedUntil = performance.now() + RESUME_MS; };
         const scrolled = () => {
             if (!touching && performance.now() >= pausedUntil) return; // ჩვენი სქროლია
             // თითით გადაწევისას (ინერციის ჩათვლით) კიდეებზე გადავხტეთ, რომ ზოლი არ დასრულდეს.
@@ -58,7 +67,7 @@ export default function SavedInfoLine({ count, total, ranged, inCart }: { count:
         window.addEventListener("touchend", up);
         window.addEventListener("touchcancel", up);
         el.addEventListener("scroll", scrolled, { passive: true });
-        el.addEventListener("wheel", up, { passive: true });
+        el.addEventListener("wheel", wheel, { passive: true });
         return () => {
             cancelAnimationFrame(frame);
             el.removeEventListener("pointerdown", down);
@@ -67,7 +76,7 @@ export default function SavedInfoLine({ count, total, ranged, inCart }: { count:
             window.removeEventListener("touchend", up);
             window.removeEventListener("touchcancel", up);
             el.removeEventListener("scroll", scrolled);
-            el.removeEventListener("wheel", up);
+            el.removeEventListener("wheel", wheel);
         };
     }, []);
 

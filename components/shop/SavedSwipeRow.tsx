@@ -205,7 +205,7 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
                             {product.summary && <p className="mt-0.5 line-clamp-1 break-words text-xs text-text-secondary/80">{product.summary}</p>}
                             <div className="mt-auto flex items-center justify-between gap-2 pt-2">
                                 <p className="whitespace-nowrap text-[15px] font-bold text-[var(--shop-price,var(--color-text-primary))]">{price}</p>
-                                {product.colors.length > 1 && <ul aria-label="ფერები" className="flex min-w-0 gap-1 overflow-hidden">
+                                {product.colors.length > 1 && <ul aria-label="ფერები" className="flex min-w-0 gap-1 overflow-hidden p-0.5">
                                     {product.colors.map(color => <li key={color.name} className="shrink-0">
                                         <span title={color.name} className={`block h-3 w-3 rounded-full ring-1 ring-black/15 ${color.inStock ? "" : "opacity-35"}`} style={{ backgroundColor: color.hex }} />
                                         <span className="sr-only">{color.name}</span>
