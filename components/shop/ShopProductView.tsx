@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { useShopBag } from "@/components/shop/ShopBag";
@@ -36,7 +36,11 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
     const stock = Number(variant.stock);
     const unit = product.unit ?? "ცალი";
     const swipeStart = useRef<number | null>(null);
-    const { isFavorite, toggleFavorite, addToCart, notify } = useShopBag();
+    const { isFavorite, toggleFavorite, cart, setCartQuantity, notify } = useShopBag();
+    // ეს ფერი + ზომა უკვე კალათაშია? მაშინ რაოდენობის მრიცხველი კალათის რაოდენობას აჩვენებს და ცვლის.
+    const cartQuantity = cart[variant.id] ?? 0;
+    const inCart = cartQuantity > 0;
+    const shownQuantity = inCart ? cartQuantity : quantity;
     const favorite = isFavorite(product.id);
     const shopHref = product.businessSlug ? `/shop/${product.businessSlug}` : "/shop";
     // ბოლოდან პირველზე და პირველიდან ბოლოზე გადადის.
@@ -58,7 +62,17 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
     }
 
     // კალათა და შენახვა: ეკრანი მაშინვე იცვლება (ShopBag); შეუსვლელს შესვლის ფანჯარა ეხსნება.
-    const addSelected = () => void addToCart(variant.id, quantity).then(saved => { if (saved) notify("კალათაში დაემატა"); });
+    // კალათის ღილაკი ჩართვა / გამორთვაა, როგორც ქარდზე: პირველი დაჭერა ამატებს არჩეულ რაოდენობას (არა +1 ყოველ ჯერზე),
+    // მეორე — ამ ფერს + ზომას მთლიანად ამოშლის კალათიდან.
+    const toggleCart = () => {
+        if (inCart) void setCartQuantity(variant.id, 0).then(saved => { if (saved) notify("კალათიდან ამოიშალა"); });
+        else void setCartQuantity(variant.id, quantity).then(saved => { if (saved) notify("კალათაში დაემატა"); });
+    };
+    const changeQuantity = (next: number) => {
+        const value = Math.max(1, Math.min(Math.floor(stock), next));
+        if (inCart) void setCartQuantity(variant.id, value);
+        else setQuantity(value);
+    };
     // TODO: ერთი პროდუქტის ყიდვის გვერდი (კალათის გვერდის ავლით) — შემდეგი ეტაპი. „ყიდვა“ კალათას არ ეხება.
     const buyNow = () => notify("პირდაპირი ყიდვა მალე დაემატება");
 
@@ -85,11 +99,12 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
     const buyBar = <div className="flex items-center gap-2 rounded-[1.75rem] border border-border bg-surface/95 p-2 pl-5 shadow-[0_-4px_30px_rgba(15,28,46,0.15)] backdrop-blur lg:shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)]">
         <div className="min-w-0 flex-1">
             <p className="text-xs text-text-secondary">სულ ფასი</p>
-            <p className="truncate text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]">{money(Number(variant.price) * quantity)}</p>
+            <AnimatedPrice value={Number(variant.price) * shownQuantity} className="block truncate text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]" />
         </div>
-        <button type="button" disabled={stock <= 0} onClick={addSelected} aria-label="კალათაში დამატება" title="კალათაში დამატება"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0f1c2e] text-white transition hover:bg-[#16263c] active:scale-95 disabled:opacity-40 dark:bg-white/10">
-            <Icon icon="solar:cart-plus-linear" className="h-6 w-6" aria-hidden="true" />
+        <button type="button" disabled={stock <= 0 && !inCart} onClick={toggleCart} aria-pressed={inCart}
+            aria-label={inCart ? "კალათიდან ამოშლა" : "კალათაში დამატება"} title={inCart ? "კალათიდან ამოშლა" : "კალათაში დამატება"}
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0f1c2e] transition hover:bg-[#16263c] active:scale-95 disabled:opacity-40 dark:bg-white/10 ${inCart ? "text-[var(--shop-logo)] ring-2 ring-[var(--shop-logo)] ring-offset-2 ring-offset-[var(--color-surface)]" : "text-white"}`}>
+            <Icon key={inCart ? "in" : "out"} icon={inCart ? "solar:cart-check-bold" : "solar:cart-plus-linear"} className={`h-6 w-6 ${inCart ? "shop-heart-pop" : ""}`} aria-hidden="true" />
         </button>
         <button type="button" disabled={stock <= 0} onClick={buyNow}
             className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--shop-logo)] px-6 text-base font-bold text-[var(--shop-on-primary)] transition hover:brightness-95 active:scale-95 disabled:opacity-40">
@@ -197,10 +212,10 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
                     </div>
                     <div className="ml-auto shrink-0">
                         <div role="group" aria-label="რაოდენობა" className="flex items-center rounded-xl border border-border bg-surface">
-                            <button type="button" aria-label="რაოდენობის შემცირება" disabled={quantity <= 1} onClick={() => setQuantity(value => Math.max(1, value - 1))}
+                            <button type="button" aria-label="რაოდენობის შემცირება" disabled={shownQuantity <= 1} onClick={() => changeQuantity(shownQuantity - 1)}
                                 className="flex h-11 w-10 items-center justify-center text-xl disabled:opacity-30">−</button>
-                            <span aria-live="polite" className="min-w-7 text-center font-semibold">{quantity}</span>
-                            <button type="button" aria-label="რაოდენობის გაზრდა" disabled={quantity >= stock} onClick={() => setQuantity(value => Math.min(Math.floor(stock), value + 1))}
+                            <span aria-live="polite" className="min-w-7 text-center font-semibold">{shownQuantity}</span>
+                            <button type="button" aria-label="რაოდენობის გაზრდა" disabled={shownQuantity >= stock} onClick={() => changeQuantity(shownQuantity + 1)}
                                 className="flex h-11 w-10 items-center justify-center text-xl disabled:opacity-30">+</button>
                         </div>
                     </div>
@@ -236,6 +251,42 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
             <div className="mx-auto max-w-xl">{buyBar}</div>
         </div>
     </div>;
+}
+
+/**
+ * ფასი, რომელიც რაოდენობის შეცვლისას ძველიდან ახალ მნიშვნელობამდე „გადაითვლება“ (~0.35 წმ) და ოდნავ „ხტება“.
+ * reduced-motion-ზე უბრალოდ იცვლება.
+ */
+function AnimatedPrice({ value, className }: { value: number; className: string }) {
+    const [shown, setShown] = useState(value);
+    const [bump, setBump] = useState(0);
+    const shownRef = useRef(value);
+
+    useEffect(() => {
+        const from = shownRef.current;
+        if (from === value) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            shownRef.current = value;
+            setShown(value);
+            return;
+        }
+        setBump(count => count + 1);
+        const start = performance.now();
+        let frame = requestAnimationFrame(function step(now) {
+            const t = Math.min(1, (now - start) / 350);
+            const eased = 1 - (1 - t) ** 3;
+            const current = t >= 1 ? value : from + (value - from) * eased;
+            shownRef.current = current;
+            setShown(current);
+            if (t < 1) frame = requestAnimationFrame(step);
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [value]);
+
+    // შუალედური რიცხვები თეთრამდე მრგვალდება, რომ ციფრები არ „ციმციმებდეს“.
+    return <span className={className}>
+        <span key={bump} className={`inline-block tabular-nums ${bump ? "shop-price-bump" : ""}`}>{money(shown === value ? value : Math.round(shown))}</span>
+    </span>;
 }
 
 function ShopLogo({ url }: { url: string | null }) {
