@@ -4,7 +4,7 @@ import { createPgReader } from "@/lib/database/pg-reader";
 import { getShopCustomer } from "@/lib/marteoshop/customer-auth";
 import { getShopBag } from "@/lib/marteoshop/bag";
 import { getStorefront } from "@/lib/marteoshop/storefront";
-import StorefrontCard from "@/components/shop/StorefrontCard";
+import SavedList from "@/components/shop/SavedList";
 import ShopEmptyState from "@/components/shop/ShopEmptyState";
 
 export const dynamic = "force-dynamic";
@@ -29,9 +29,7 @@ export default async function MarteoShopFavoritesPage() {
             {items.length > 0 && <p className="text-sm text-text-secondary">{items.length} პროდუქტი</p>}
         </div>
         {!customer ? <ShopEmptyState icon="solar:heart-bold" title="შედით ანგარიშზე" text="შენახული პროდუქტების სანახავად შედით ანგარიშზე." login="favorite" />
-            : items.length ? <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-                {items.map(product => <StorefrontCard key={product.id} product={product} />)}
-            </div>
+            : items.length ? <SavedList items={items} />
             : <ShopEmptyState icon="solar:heart-bold" title="შენახულები ცარიელია" text="პროდუქტის ქარდზე გულს დააჭირეთ და აქ გამოჩნდება." />}
     </main>;
 }
