@@ -26,7 +26,8 @@ type Phase = "idle" | "drag" | "back" | "cart" | "added" | "out" | "gone";
  * - მარცხნივ გასრიალება → წითელი „წაშლა“; გაშვებისას ქარდი ბოლომდე გადის, სიმაღლე იკეცება და ქვემოთა ქარდები ადის.
  * - მარჯვნივ გასრიალება → ლაიმისფერი „კალათაში“; ქარდი ~30%-ზე ჩერდება, კალათის აიქონი „შესრულებულად“ იქცევა,
  *   ~1 წამი დგას და თავის ადგილას ბრუნდება. რამდენიმე ფერი / ზომა — ჯერ არჩევის ფანჯარა.
- * კალათიდან ამოშლა აქ არ ხდება — მხოლოდ კალათის გვერდზე. დესკტოპზე ჩვეულებრივი StorefrontCard რჩება.
+ * უკვე კალათაში მყოფ პროდუქტზე მარჯვნივ გასრიალება კალათიდან იღებს (მუქი ფონი, „ამოღება“), იგივე 30%-იანი გაჩერებით.
+ * დესკტოპზე ჩვეულებრივი StorefrontCard რჩება.
  */
 export default function SavedSwipeRow({ product, onGone }: { product: Card; onGone: (productId: string) => void }) {
     const { cart, isFavorite, toggleFavorite, setCartQuantity, notify } = useShopBag();
@@ -35,7 +36,8 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
     const [picker, setPicker] = useState(false);
     const [rowWidth, setRowWidth] = useState(360);
     const picked = useRef(false);
-    const [wasInCart, setWasInCart] = useState(false);
+    /** ეს გასრიალება კალათიდან იღებს (პროდუქტი უკვე კალათაშია). ჟესტის დასაწყისში ვიმახსოვრებთ, რადგან inCart შუაში იცვლება. */
+    const [takeOut, setTakeOut] = useState(false);
     const rowRef = useRef<HTMLDivElement>(null);
     const gesture = useRef<{ id: number; x: number; y: number; t: number; lastX: number; lastT: number; axis: "x" | "y" | null } | null>(null);
     const timers = useRef<number[]>([]);
@@ -85,12 +87,16 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
     }
 
     function addToCart() {
-        setWasInCart(inCart && product.variants.length === 1);
+        setTakeOut(inCart);
         setPhase("cart");
         setOffset(width() * CART_STOP);
-        // ერთი ვარიანტი: პირდაპირ (უკვე კალათაშია — მხოლოდ ვაჩვენებთ); რამდენიმე: ჯერ არჩევა.
-        if (product.variants.length === 1) {
-            if (!inCart) void setCartQuantity(product.variants[0].id, 1);
+        // უკვე კალათაშია — ამოვიღოთ (ყველა ფერი / ზომა, როგორც დესკტოპის ქარდზე).
+        if (inCart) {
+            for (const variant of product.variants) if ((cart[variant.id] ?? 0) > 0) void setCartQuantity(variant.id, 0);
+            later(120, showAdded);
+        // ერთი ვარიანტი: პირდაპირ; რამდენიმე: ჯერ არჩევა.
+        } else if (product.variants.length === 1) {
+            void setCartQuantity(product.variants[0].id, 1);
             later(120, showAdded);
         } else if (product.variants.length > 1) { picked.current = false; setPicker(true); }
         else { notify("პროდუქტი მარაგში აღარ არის", "error"); springBack(); }
@@ -99,6 +105,7 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
     function onPointerDown(event: ReactPointerEvent) {
         if (phase !== "idle" || (event.pointerType === "mouse" && event.button !== 0)) return;
         const now = event.timeStamp;
+        setTakeOut(inCart);
         gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, t: now, lastX: event.clientX, lastT: now, axis: null };
         width();
     }
@@ -159,14 +166,14 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
         <div className="min-h-0 overflow-hidden">
             <div className="pb-3">
                 <div ref={rowRef} className="relative isolate overflow-hidden rounded-[20px]">
-                    {/* ფონი გასრიალებისას: მარცხნივ კალათა (ლაიმი), მარჯვნივ წაშლა (წითელი). */}
+                    {/* ფონი გასრიალებისას: მარცხნივ კალათაში (ლაიმი) ან კალათიდან ამოღება (მუქი), მარჯვნივ წაშლა (წითელი). */}
                     {offset !== 0 && (left
-                        ? <div className="absolute inset-0 -z-10 flex items-center bg-[var(--shop-logo)] pl-5 text-[#0f1c2e]">
+                        ? <div className={`absolute inset-0 -z-10 flex items-center pl-5 ${takeOut ? "bg-[#0f1c2e] text-[var(--shop-logo)]" : "bg-[var(--shop-logo)] text-[#0f1c2e]"}`}>
                             <span className="flex flex-col items-center gap-1" style={{ width: w * CART_STOP - 28, opacity: 0.35 + progress * 0.65 }}>
-                                <Icon key={added ? "done" : "cart"} icon={added ? "solar:check-circle-bold" : armed ? "solar:cart-plus-bold" : "solar:cart-plus-linear"}
+                                <Icon key={added ? "done" : "cart"} icon={added ? "solar:check-circle-bold" : takeOut ? (armed ? "solar:cart-cross-bold" : "solar:cart-cross-linear") : armed ? "solar:cart-plus-bold" : "solar:cart-plus-linear"}
                                     className={`h-7 w-7 transition-transform duration-150 ${added ? "shop-heart-pop" : ""}`}
                                     style={{ transform: added ? undefined : `scale(${0.75 + progress * 0.35})` }} aria-hidden="true" />
-                                <span className="text-xs font-bold">{added ? (wasInCart ? "კალათაშია" : "დაემატა") : "კალათაში"}</span>
+                                <span className="text-xs font-bold">{takeOut ? (added ? "ამოღებულია" : "ამოღება") : added ? "დაემატა" : "კალათაში"}</span>
                             </span>
                         </div>
                         : <div className="absolute inset-0 -z-10 flex items-center justify-end bg-danger pr-6 text-white">
@@ -209,7 +216,7 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
 
                         {/* გასრიალება ეკრანის წამკითხველს და კლავიატურას ვერ მიუწვდება — მათთვის ღილაკები. */}
                         <span className="sr-only">
-                            <button type="button" onClick={addToCart}>კალათაში დამატება</button>
+                            <button type="button" onClick={addToCart}>{inCart ? "კალათიდან ამოღება" : "კალათაში დამატება"}</button>
                             <button type="button" onClick={remove}>შენახულიდან ამოშლა</button>
                         </span>
                     </article>
