@@ -62,9 +62,10 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
     // TODO: ერთი პროდუქტის ყიდვის გვერდი (კალათის გვერდის ავლით) — შემდეგი ეტაპი. „ყიდვა“ კალათას არ ეხება.
     const buyNow = () => notify("პირდაპირი ყიდვა მალე დაემატება");
 
+    // „მარაგშია“ არ იწერება (ამოწურული პროდუქტი მაღაზიაში საერთოდ არ ჩანს); მხოლოდ გაფრთხილება, როცა ცოტა დარჩა ან ეს ვარიანტი ამოიწურა.
     const stockText = stock <= 0 ? (showSizes ? "ეს ზომა ამ ფერში ამოიწურა" : "ეს ფერი ამოიწურა")
-        : stock <= 2 ? `დარჩა მხოლოდ ${stock} ${unit}` : "მარაგშია";
-    const stockClass = stock <= 0 ? "text-danger" : stock <= 2 ? "text-warning" : "text-success";
+        : stock <= 2 ? `დარჩა მხოლოდ ${stock} ${unit}` : null;
+    const stockClass = stock <= 0 ? "text-danger" : "text-warning";
 
     const shopRow = (extra: string) => <div className={`${extra} items-center gap-3`}>
         <a href={shopHref} className="flex min-w-0 flex-1 items-center gap-3">
@@ -175,13 +176,13 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
                     </div>
                 </div>
 
-                {/* ზომა და რაოდენობა: თუ ორივე ეტევა — ერთ ხაზზე; თუ ზომები ბევრია, რაოდენობა ქვედა ხაზზე ჩადის,
-                    ზომები კი თავის ხაზზე რჩება და ჰორიზონტალურად სქროლავს (ზომის ბლოკის საწყისი სიგანე = მისი სრული სიგანე). */}
-                <div className="flex flex-wrap items-end gap-x-4 gap-y-4">
-                    <div role="group" aria-labelledby={showSizes ? "shop-size-label" : undefined} className="min-w-0 max-w-full flex-auto">
-                        {showSizes && <>
-                            <p id="shop-size-label" className="text-sm font-semibold">ზომა</p>
-                            <div className="shop-row-scroll -mx-1 mt-2 flex gap-2 overflow-x-auto p-1">
+                {/* ზომა და რაოდენობა (სათაურების გარეშე, ჰორიზონტალურად გასწორებული): თუ ორივე ეტევა — ერთ ხაზზე;
+                    თუ ზომები ბევრია, რაოდენობა ქვედა ხაზზე ჩადის, ზომები კი თავის ხაზზე რჩება და ჰორიზონტალურად სქროლავს
+                    (ზომის ბლოკის საწყისი სიგანე = მისი სრული სიგანე). */}
+                <div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <div className="min-w-0 max-w-full flex-auto">
+                        {showSizes && <div role="group" aria-label="ზომა" className="shop-row-scroll -mx-1 flex gap-2 overflow-x-auto p-1">
                                 {color.sizes.map(item => {
                                     const available = inStock(item.stock);
                                     const selected = item.id === variant.id;
@@ -192,13 +193,10 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
                                         {item.size ?? "—"}
                                     </button>;
                                 })}
-                            </div>
-                        </>}
-                        <p role="status" className={`text-sm ${showSizes ? "mt-2" : ""} ${stockClass}`}>{stockText}</p>
+                        </div>}
                     </div>
                     <div className="ml-auto shrink-0">
-                        <p className="text-right text-sm font-semibold">რაოდენობა</p>
-                        <div className="mt-2 flex items-center rounded-xl border border-border bg-surface">
+                        <div role="group" aria-label="რაოდენობა" className="flex items-center rounded-xl border border-border bg-surface">
                             <button type="button" aria-label="რაოდენობის შემცირება" disabled={quantity <= 1} onClick={() => setQuantity(value => Math.max(1, value - 1))}
                                 className="flex h-11 w-10 items-center justify-center text-xl disabled:opacity-30">−</button>
                             <span aria-live="polite" className="min-w-7 text-center font-semibold">{quantity}</span>
@@ -206,6 +204,8 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
                                 className="flex h-11 w-10 items-center justify-center text-xl disabled:opacity-30">+</button>
                         </div>
                     </div>
+                </div>
+                {stockText && <p role="status" className={`mt-2 text-sm ${stockClass}`}>{stockText}</p>}
                 </div>
 
                 {/* დიდ ეკრანზე ფასის ზოლი არჩევანის ქვემოთაა (ტელეფონზე — აღწერის შემდეგ, sticky). */}
