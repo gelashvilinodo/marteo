@@ -7,7 +7,7 @@ import type { StorefrontCard as Card } from "@/lib/marteoshop/storefront";
 import { useShopBag } from "@/components/shop/ShopBag";
 import ShopVariantPicker from "@/components/shop/ShopVariantPicker";
 
-export const money = (value: string) => `${Number(value).toLocaleString("ka-GE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
+export const money = (value: string) => `${Number(value).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
 
 const roundButton = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-90 motion-reduce:transition-none sm:h-11 sm:w-11";
 
@@ -19,7 +19,7 @@ const roundButton = "flex h-8 w-8 shrink-0 items-center justify-center rounded-f
  * ყველა ქარდი ერთი ზომისაა: ფოტო ყოველთვის კვადრატია, სახელს და აღწერას თითო-ორი ხაზი აქვს.
  */
 export default function StorefrontCard({ product }: { product: Card }) {
-    const { isFavorite, toggleFavorite, cart, setCartQuantity, notify } = useShopBag();
+    const { isFavorite, toggleFavorite, cart, setCartQuantity } = useShopBag();
     const [picker, setPicker] = useState<"cart" | "buy" | null>(null);
     const favorite = isFavorite(product.id);
     // კალათაშია, თუ ამ პროდუქტის რომელიმე ფერი / ზომა კალათაშია.
@@ -30,8 +30,7 @@ export default function StorefrontCard({ product }: { product: Card }) {
     function act(kind: "cart" | "buy", variantId: string) {
         // კალათაში ერთი ცალი ემატება; ღილაკი და ჰედერის ციფრი მაშინვე იცვლება.
         if (kind === "cart") void setCartQuantity(variantId, 1);
-        // TODO: ერთი პროდუქტის ყიდვის გვერდი (კალათის გვერდის ავლით) — შემდეგი ეტაპი.
-        else notify("პირდაპირი ყიდვა მალე დაემატება");
+        // TODO: ერთი პროდუქტის ყიდვის გვერდი (კალათის გვერდის ავლით) — შემდეგი ეტაპი; მანამდე „ყიდვა“ არაფერს აკეთებს.
     }
 
     function start(kind: "cart" | "buy") {

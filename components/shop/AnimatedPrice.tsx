@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 const DURATION_MS = 350;
-const money = (value: number) => `${value.toLocaleString("ka-GE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
+// en-US: სერვერი (Node) და ბრაუზერი ka-GE-ს სხვადასხვაგვარად აჯგუფებს ("4200" / "4,200") და hydration ტყდება.
+const money = (value: number) => `${value.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
 
 /**
  * marteoShop-ის ფასი, რომელიც შეცვლისას (რაოდენობა, ზომა, კალათის ჯამი) ძველიდან ახალ მნიშვნელობამდე „გადაითვლება“

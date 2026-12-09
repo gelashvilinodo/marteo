@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import "./shop-info-line.css";
 
-const number = new Intl.NumberFormat("ka-GE");
+const number = new Intl.NumberFormat("en-US");
 
 /**
  * ლაიმისფერი წვრილი ზოლი ჰედერის ქვემოთ (ჯერ მხოლოდ მთავარ გვერდზე). დესკტოპზე: მარცხნივ მაღაზიები და პროდუქტები,

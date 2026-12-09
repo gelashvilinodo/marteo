@@ -83,20 +83,35 @@ export default function ShopCartView({ lines }: { lines: ShopCartLine[] }) {
                         onReplace={variantId => replace(row, variantId)} />)}
                 </ul>
 
-                <aside className="rounded-[24px] bg-surface p-5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] lg:sticky lg:top-14">
+                {/* დესკტოპი: შეჯამების ბლოკი. ტელეფონზე მის ნაცვლად ქვედა ზოლია. */}
+                <aside className="hidden rounded-[24px] bg-surface p-5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] md:block lg:sticky lg:top-14">
                     <h2 className="text-lg font-bold">შეჯამება</h2>
                     <dl className="mt-4 space-y-2 text-sm">
                         <div className="flex justify-between"><dt className="text-text-secondary">პროდუქტი</dt><dd>{units} ერთეული</dd></div>
                         <div className="flex justify-between"><dt className="text-text-secondary">მიწოდება</dt><dd className="text-text-secondary">გაფორმებისას</dd></div>
                         <div className="flex justify-between border-t border-border pt-3 text-base font-bold"><dt>ჯამი</dt><dd><AnimatedPrice value={subtotal} origin="right" /></dd></div>
                     </dl>
-                    {/* შეკვეთის გაფორმება შემდეგი ეტაპია. */}
-                    <button type="button" disabled title="შეკვეთის გაფორმება მალე დაემატება"
+                    {/* შეკვეთის გაფორმება შემდეგი ეტაპია — ღილაკი ჯერ არ მუშაობს. */}
+                    <button type="button" disabled
                         className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-[var(--shop-on-primary,#fff)] disabled:cursor-not-allowed disabled:opacity-60">
                         <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />შეკვეთის გაფორმება
                     </button>
-                    <p className="mt-2 text-center text-xs text-text-secondary">გაფორმება მალე დაემატება</p>
                 </aside>
+            </div>
+
+            {/* ტელეფონი: ჯამი და ყიდვა ერთ ხაზზე, ეკრანის ბოლოს მიკრული (როგორც პროდუქტის გვერდზე). */}
+            <div className="shop-buy-bar sticky bottom-0 z-[5] mt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+                <div className="flex items-center gap-3 rounded-full border border-border bg-surface/95 p-1.5 pl-2 shadow-[0_-4px_30px_rgba(15,28,46,0.15)] backdrop-blur">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0f1c2e] text-[var(--shop-logo)]">
+                        <Icon icon="solar:wallet-money-bold" className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <AnimatedPrice value={subtotal} className="min-w-0 flex-1 truncate text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]" />
+                    <span className="sr-only">— ჯამი, {units} ერთეული</span>
+                    <button type="button" disabled
+                        className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--shop-logo)] px-6 font-bold text-[var(--shop-on-primary)] disabled:cursor-not-allowed disabled:opacity-60">
+                        <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />ყიდვა
+                    </button>
+                </div>
             </div>
         </main>
     </>;
