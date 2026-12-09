@@ -79,7 +79,7 @@ export default function TemplatesManager({ initial }: { initial: Template[] }) {
                         <Icon icon="solar:pen-linear" className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <button type="button" onClick={() => { setError(""); setRemoving(item); }}
-                        aria-label={`${item.title}: წაშლა`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-secondary transition hover:bg-danger/10 hover:text-danger">
+                        aria-label={`${item.title}: წაშლა`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-secondary transition hover:bg-delete/10 hover:text-delete">
                         <Icon icon="solar:trash-bin-trash-linear" className="h-4 w-4" aria-hidden="true" />
                     </button>
                 </div>

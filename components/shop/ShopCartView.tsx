@@ -48,7 +48,7 @@ export default function ShopCartView({ lines }: { lines: ShopCartLine[] }) {
                                 <p className="truncate text-sm text-text-secondary">{line.businessName}</p>
                             </div>
                             <button type="button" onClick={() => void setCartQuantity(line.variantId, 0)} aria-label={`${line.productName} — კალათიდან წაშლა`} title="წაშლა"
-                                className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-secondary transition hover:bg-danger/10 hover:text-danger">
+                                className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-secondary transition hover:bg-delete/10 hover:text-delete">
                                 <Icon icon="solar:trash-bin-minimalistic-linear" className="h-5 w-5" aria-hidden="true" />
                             </button>
                         </div>

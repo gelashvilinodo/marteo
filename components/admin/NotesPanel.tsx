@@ -57,7 +57,7 @@ export default function NotesPanel({ businessId, initial }: { businessId: string
                     <p className="mt-0.5 text-[11px] text-text-secondary">{formatSupportDate(note.createdAt)}, {formatSupportTime(note.createdAt)} · {note.adminName ?? "წაშლილი ადმინი"}</p>
                 </div>
                 <button type="button" onClick={() => { setError(""); setRemoving(note); }} aria-label="შენიშვნის წაშლა"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition hover:bg-danger/10 hover:text-danger">
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition hover:bg-delete/10 hover:text-delete">
                     <Icon icon="solar:trash-bin-trash-linear" className="h-4 w-4" aria-hidden="true" />
                 </button>
             </li>)}

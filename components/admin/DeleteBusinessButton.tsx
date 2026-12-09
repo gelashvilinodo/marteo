@@ -35,7 +35,7 @@ export default function DeleteBusinessButton({ businessId, name }: { businessId:
 
     return <>
         <button type="button" onClick={() => { setTyped(""); setCode(""); setError(""); setOpen(true); }}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-danger px-3 text-xs font-semibold text-white transition hover:opacity-90">
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-delete px-3 text-xs font-semibold text-white transition hover:bg-delete-hover">
             <Icon icon="solar:trash-bin-trash-bold" className="h-4 w-4" aria-hidden="true" />წაშლა
         </button>
         <ConfirmDialog open={open} danger title="ბიზნესის წაშლა" confirmLabel="სამუდამოდ წაშლა" cancelLabel="დატოვება" busy={busy} error={error}
@@ -43,7 +43,7 @@ export default function DeleteBusinessButton({ businessId, name }: { businessId:
             <span className="block">„{name}“ და მისი ყველა მონაცემი (შეკვეთები, მომხმარებლები, მარაგი, ფოტოები) სამუდამოდ წაიშლება. ამის დაბრუნება შეუძლებელია.</span>
             <label className="mt-3 block text-xs text-text-secondary">დასადასტურებლად აკრიფეთ ბიზნესის სახელი
                 <input value={typed} onChange={event => setTyped(event.target.value)} autoComplete="off"
-                    className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-text-primary outline-none transition focus:border-danger sm:text-sm" />
+                    className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-text-primary outline-none transition focus:border-delete sm:text-sm" />
             </label>
             <AdminCodeField value={code} onChange={setCode} />
         </ConfirmDialog>

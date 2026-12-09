@@ -228,7 +228,7 @@ export default function PurchasePlanSection({ inventoryOptions }: { inventoryOpt
                                                 setItems((current) => current?.filter((entry) => entry.id !== item.id) ?? current);
                                             })}
                                             aria-label={`${item.name} — სიიდან ამოშლა`}
-                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-secondary transition hover:bg-danger/10 hover:text-danger disabled:opacity-50"
+                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-secondary transition hover:bg-delete/10 hover:text-delete disabled:opacity-50"
                                         >
                                             <Icon icon="solar:trash-bin-trash-linear" className="h-[18px] w-[18px]" aria-hidden="true" />
                                         </button>

@@ -38,7 +38,7 @@ export default function DeleteUserButton({ userId, email, businesses }: { userId
 
     return <>
         <button type="button" onClick={() => { setTyped(""); setCode(""); setError(""); setOpen(true); }}
-            className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-danger/30 px-3 text-left text-sm font-medium text-danger transition hover:bg-danger/10">
+            className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-delete/30 px-3 text-left text-sm font-medium text-delete transition hover:bg-delete/10">
             <Icon icon="solar:trash-bin-trash-linear" className="h-5 w-5 shrink-0" aria-hidden="true" />ანგარიშის წაშლა
         </button>
         <ConfirmDialog open={open} danger title="ანგარიშის სამუდამოდ წაშლა" confirmLabel="სამუდამოდ წაშლა" cancelLabel="დატოვება" busy={busy} error={error}
@@ -46,7 +46,7 @@ export default function DeleteUserButton({ userId, email, businesses }: { userId
             <span className="block">წაიშლება სახელი, ელფოსტა, ტელეფონი, ფოტო, სესიები და შეტყობინებები. ამის დაბრუნება შეუძლებელია.</span>
             {businesses.length > 0 && <ul className="mt-3 flex flex-col gap-1.5 rounded-xl bg-background p-3 text-sm">
                 {businesses.map(business => <li key={business.id} className="flex items-start gap-2">
-                    <Icon icon={business.fate === "delete" ? "solar:trash-bin-trash-linear" : "solar:logout-2-linear"} className={`mt-0.5 h-4 w-4 shrink-0 ${business.fate === "delete" ? "text-danger" : "text-text-secondary"}`} aria-hidden="true" />
+                    <Icon icon={business.fate === "delete" ? "solar:trash-bin-trash-linear" : "solar:logout-2-linear"} className={`mt-0.5 h-4 w-4 shrink-0 ${business.fate === "delete" ? "text-delete" : "text-text-secondary"}`} aria-hidden="true" />
                     <span className="text-text-primary">„{business.name}“ <span className="text-text-secondary">
                         {business.fate === "delete"
                             ? `· წაიშლება ყველა მონაცემით${business.otherMembers ? ` (${business.otherMembers} წევრი შეტყობინებას მიიღებს)` : ""}`
@@ -57,7 +57,7 @@ export default function DeleteUserButton({ userId, email, businesses }: { userId
             {deleting.length > 0 && <span className="mt-2 block text-xs text-danger">{deleting.length} ბიზნესი წაიშლება შეკვეთებით, კლიენტებით და მარაგით.</span>}
             <label className="mt-3 block text-xs text-text-secondary">დასადასტურებლად აკრიფეთ ელფოსტა: <b className="font-medium text-text-primary">{email}</b>
                 <input value={typed} onChange={event => setTyped(event.target.value)} autoComplete="off" spellCheck={false}
-                    className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-text-primary outline-none transition focus:border-danger sm:text-sm" />
+                    className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-text-primary outline-none transition focus:border-delete sm:text-sm" />
             </label>
             <AdminCodeField value={code} onChange={setCode} />
         </ConfirmDialog>

@@ -110,7 +110,7 @@ export default function TeamSection({ initialTeam, businessMode }: { initialTeam
         const busy = busyId === request.id;
         const what = request.kind === "DELETE_BUSINESS" ? "ბიზნესის წაშლა" : `გუნდიდან გაშვება: ${request.targetName ?? "წევრი"}`;
         return (
-            <li key={request.id} className={`rounded-xl border p-3 text-sm ${request.kind === "DELETE_BUSINESS" ? "border-red-600/40 bg-red-600/5" : "border-warning/40 bg-warning/10"}`}>
+            <li key={request.id} className={`rounded-xl border p-3 text-sm ${request.kind === "DELETE_BUSINESS" ? "border-delete/40 bg-delete/5" : "border-warning/40 bg-warning/10"}`}>
                 <p className="font-medium text-text-primary">
                     {request.requestedByYou ? "თქვენ ითხოვეთ" : `${request.requestedByName} ითხოვს`}: {what}
                 </p>

@@ -176,7 +176,7 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
                                 <span className="text-xs font-bold">{takeOut ? (added ? "ამოღებულია" : "ამოღება") : added ? "დაემატა" : "კალათაში"}</span>
                             </span>
                         </div>
-                        : <div className="absolute inset-0 -z-10 flex items-center justify-end bg-danger pr-6 text-white">
+                        : <div className="absolute inset-0 -z-10 flex items-center justify-end bg-delete pr-6 text-white">
                             <span className="flex flex-col items-center gap-1" style={{ opacity: 0.35 + progress * 0.65 }}>
                                 <Icon icon={armed ? "solar:trash-bin-trash-bold" : "solar:trash-bin-trash-linear"} className="h-7 w-7 transition-transform duration-150"
                                     style={{ transform: `scale(${0.75 + progress * 0.35})${armed ? " rotate(-8deg)" : ""}` }} aria-hidden="true" />

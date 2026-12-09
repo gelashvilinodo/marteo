@@ -105,7 +105,7 @@ function DetailsModal({ frame, m, dates }: { frame: AfterFrame; m: boolean; date
                     <span className="flex gap-2">
                         <IconButton m={m} icon="solar:document-text-linear" tone="border-accent/40 text-accent" demo="details-invoice" pressed={frame.pressed("details-invoice")} />
                         <IconButton m={m} icon="solar:pen-new-square-linear" tone="border-accent/40 text-accent" />
-                        <IconButton m={m} icon="solar:trash-bin-trash-linear" tone="border-danger/40 text-danger" />
+                        <IconButton m={m} icon="solar:trash-bin-trash-linear" tone="border-delete/40 text-delete" />
                         <IconButton m={m} icon="solar:close-circle-linear" tone="border-border text-text-primary" demo="details-close" pressed={frame.pressed("details-close")} />
                     </span>
                 </div>

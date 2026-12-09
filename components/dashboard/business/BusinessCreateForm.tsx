@@ -303,7 +303,7 @@ export default function BusinessCreateForm({ variant }: { variant: "onboarding" 
                                                 setLogoPreview("");
                                                 setLogoFile(null);
                                             }}
-                                            className="absolute right-1 top-1 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-red-500 text-white shadow-sm transition hover:bg-red-600"
+                                            className="absolute right-1 top-1 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-delete text-white shadow-sm transition hover:bg-delete-hover"
                                         >
                                             <Icon
                                                 icon="solar:close-circle-bold"

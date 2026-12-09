@@ -31,7 +31,7 @@ export default function ConfirmDialog({ open, title, children, confirmLabel, can
         className="m-auto w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-[var(--marteo-overlay)] backdrop:backdrop-blur-sm">
         <div className="p-5">
             <div className="flex items-start gap-3">
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${danger ? "bg-red-600/12 text-red-600" : "bg-accent/12 text-accent"}`}>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${danger ? "bg-delete/12 text-delete" : "bg-accent/12 text-accent"}`}>
                     <Icon icon={danger ? "solar:danger-triangle-bold-duotone" : "solar:question-circle-bold-duotone"} className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">

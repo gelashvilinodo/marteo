@@ -228,7 +228,7 @@ function OrderItem({ frame, m }: { frame: Frame; m: boolean }) {
                     <span className="block text-xs text-text-secondary">ხელმისაწვდომია: {ordered.stock}</span>
                 </span>
                 <span className="text-[17px] font-bold tabular-nums">{money(ordered.price)}</span>
-                <Icon icon="solar:trash-bin-trash-linear" className="h-6 w-6 text-danger" />
+                <Icon icon="solar:trash-bin-trash-linear" className="h-6 w-6 text-delete" />
             </div>
             <div className={`mt-3 grid gap-3 ${m ? "grid-cols-2" : "grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"}`}>
                 <span className={m ? "col-span-2" : ""}>

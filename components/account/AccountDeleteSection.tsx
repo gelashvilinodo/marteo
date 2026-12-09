@@ -5,20 +5,20 @@ import { Icon } from "@iconify/react";
 import type { BusinessFate } from "@/lib/account/delete-account";
 
 const inputClass =
-    "mt-2 block min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-base text-text-primary outline-none focus:border-red-600";
+    "mt-2 block min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-base text-text-primary outline-none focus:border-delete";
 
 // ანგარიშის სამუდამო წაშლა. "card" პროფილის გვერდზეა, "link" ონბორდინგზე (როცა ბიზნესი ჯერ არ არის).
 export default function AccountDeleteSection({ variant = "card" }: { variant?: "card" | "link" }) {
     const [open, setOpen] = useState(false);
     if (variant === "link") return <>
-        <button type="button" onClick={() => setOpen(true)} className="text-sm text-text-secondary underline-offset-4 transition hover:text-red-600 hover:underline">
+        <button type="button" onClick={() => setOpen(true)} className="text-sm text-text-secondary underline-offset-4 transition hover:text-delete hover:underline">
             არ აპირებთ გაგრძელებას? ანგარიშის წაშლა
         </button>
         {open && <DeleteAccountDialog onClose={() => setOpen(false)} />}
     </>;
     return (
-        <section className="min-w-0 rounded-2xl border-2 border-red-600/40 bg-red-600/5 p-4 sm:p-5">
-            <h2 className="flex items-center gap-2 font-semibold text-red-600">
+        <section className="min-w-0 rounded-2xl border-2 border-delete/40 bg-delete/5 p-4 sm:p-5">
+            <h2 className="flex items-center gap-2 font-semibold text-delete">
                 <Icon icon="solar:danger-triangle-linear" className="size-5 shrink-0" aria-hidden="true" />
                 სახიფათო ზონა
             </h2>
@@ -90,9 +90,9 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
     return (
         <dialog ref={dialog} aria-labelledby={titleId} aria-busy={busy}
             onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
-            className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-2xl border border-red-600/40 bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm">
+            className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-2xl border border-delete/40 bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm">
             <form onSubmit={submit} noValidate className="space-y-4 p-4 sm:p-5">
-                <h2 id={titleId} className="flex items-center gap-2 font-semibold text-red-600">
+                <h2 id={titleId} className="flex items-center gap-2 font-semibold text-delete">
                     <Icon icon="solar:trash-bin-trash-linear" className="size-5 shrink-0" aria-hidden="true" />
                     ანგარიშის წაშლა
                 </h2>
@@ -105,7 +105,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
                     {businesses.length > 0 && <ul className="space-y-2 rounded-xl bg-background p-3 text-sm">
                         {businesses.map(business => <li key={business.id} className="flex items-start gap-2">
                             <Icon icon={business.fate === "delete" ? "solar:trash-bin-trash-linear" : "solar:logout-2-linear"}
-                                className={`mt-0.5 size-4 shrink-0 ${business.fate === "delete" ? "text-red-600" : "text-text-secondary"}`} aria-hidden="true" />
+                                className={`mt-0.5 size-4 shrink-0 ${business.fate === "delete" ? "text-delete" : "text-text-secondary"}`} aria-hidden="true" />
                             <span className="min-w-0 break-words">
                                 <strong className="font-medium">„{business.name}“</strong>{" "}
                                 <span className="text-text-secondary">
@@ -116,7 +116,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
                             </span>
                         </li>)}
                     </ul>}
-                    {deleting.length > 0 && <p className="text-sm text-red-600">თუ ბიზნესის შენახვა გსურთ, ჯერ ბიზნესის პარამეტრებიდან სხვა მფლობელი დაამატეთ.</p>}
+                    {deleting.length > 0 && <p className="text-sm text-danger">თუ ბიზნესის შენახვა გსურთ, ჯერ ბიზნესის პარამეტრებიდან სხვა მფლობელი დაამატეთ.</p>}
                     <label className="block text-sm font-medium">
                         თქვენი პაროლი
                         <input type="password" value={password} disabled={busy} autoComplete="current-password" onChange={event => { setPassword(event.target.value); setError(""); }} className={inputClass} />
@@ -126,7 +126,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
                         <span>მესმის, რომ ანგარიშის{deleting.length ? " და ჩამოთვლილი ბიზნესების" : ""} დაბრუნება შეუძლებელია</span>
                     </label>
                 </>}
-                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+                {error && <p role="alert" className="text-sm text-danger">{error}</p>}
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <button type="button" onClick={onClose} disabled={busy}
                         className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border px-4 text-sm font-medium disabled:opacity-50">

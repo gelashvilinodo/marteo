@@ -114,7 +114,7 @@ export default function AiHistoryList({ history, activeId, loading, error, onOpe
                                             onClick={() => setConfirming(item.id)}
                                             aria-label={`${label} — წაშლა`}
                                             title="წაშლა"
-                                            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary transition hover:bg-red-600/10 hover:text-red-600"
+                                            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary transition hover:bg-delete/10 hover:text-delete"
                                         >
                                             <Icon icon="solar:trash-bin-trash-linear" className="h-[18px] w-[18px]" aria-hidden="true" />
                                         </button>

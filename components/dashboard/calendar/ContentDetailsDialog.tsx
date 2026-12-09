@@ -439,7 +439,7 @@ export default function ContentDetailsDialog({
                             )}
 
                         {confirming ? (
-                            <div className="space-y-3 rounded-xl border border-red-600/30 bg-red-600/10 p-3">
+                            <div className="space-y-3 rounded-xl border border-delete/30 bg-delete/10 p-3">
                                 <p className="text-sm">
                                     წაიშალოს ეს კონტენტი და მისი პლატფორმების
                                     შესრულების ჩანაწერები?
