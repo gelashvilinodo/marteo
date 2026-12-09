@@ -45,7 +45,8 @@ export default function CartInfoLine() {
         </div>
 
         {/* ტელეფონი: სქროლადი დაუსრულებელი ზოლი; მეორე ასლი მხოლოდ ვიზუალისთვისაა. */}
-        <div ref={scrollRef} className="h-8 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+        {/* relative: ლოგოების sr-only (absolute) ტექსტები ამ ყუთს არ უნდა გასცდეს — თორემ მთელი გვერდი სიგანეში იზრდება. */}
+        <div ref={scrollRef} className="relative h-8 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
             <div className="flex h-full w-max">
                 {[0, 1].map(copy => <p key={copy} aria-hidden={copy === 1 || undefined}
                     className="flex min-w-[100vw] shrink-0 items-center justify-around gap-5 pr-5">
