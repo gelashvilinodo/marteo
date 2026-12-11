@@ -3,11 +3,15 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-const INTERVAL_MS = 3_000;
-const MAX_CHECKS = 40;
+// პირველი 2 წუთი ხშირად (ბარათით გადახდა წამებში სრულდება), შემდეგ იშვიათად: Apple Pay / Google Pay-ს
+// ბანკი ~15 წუთი ამუშავებს, ამიტომ ~20 წუთამდე ვამოწმებთ. ფონზე 5-წუთიანი cron-იც აგრძელებს.
+const FAST_INTERVAL_MS = 3_000;
+const FAST_CHECKS = 40;
+const SLOW_INTERVAL_MS = 15_000;
+const MAX_CHECKS = FAST_CHECKS + 72;
 
-// ბანკიდან დაბრუნებისას გადახდა ჯერ "მუშავდება": რამდენიმე წამში ერთხელ ვამოწმებთ და საბოლოო პასუხზე
-// გვერდს ვაახლებთ, რომ მომხმარებელს ხელით განახლება არ დასჭირდეს. ~2 წუთის შემდეგ cron აგრძელებს.
+// ბანკიდან დაბრუნებისას გადახდა ჯერ "მუშავდება": დროდადრო ვამოწმებთ და საბოლოო პასუხზე
+// გვერდს ვაახლებთ, რომ მომხმარებელს ხელით განახლება არ დასჭირდეს.
 export default function PaymentStatusWatcher({ paymentId }: { paymentId: string }) {
     const router = useRouter();
     useEffect(() => {
@@ -26,9 +30,9 @@ export default function PaymentStatusWatcher({ paymentId }: { paymentId: string 
                 // 404/422: ამ გადახდას ამ გვერდიდან ვერ ვამოწმებთ.
                 if (response.status === 404 || response.status === 422 || response.status === 401 || response.status === 403) return;
             } catch { /* ქსელის შეფერხება: შემდეგ ცდაზე. */ }
-            if (!stopped && checks < MAX_CHECKS) timer = setTimeout(check, INTERVAL_MS);
+            if (!stopped && checks < MAX_CHECKS) timer = setTimeout(check, checks < FAST_CHECKS ? FAST_INTERVAL_MS : SLOW_INTERVAL_MS);
         };
-        timer = setTimeout(check, INTERVAL_MS);
+        timer = setTimeout(check, FAST_INTERVAL_MS);
         return () => { stopped = true; clearTimeout(timer); };
     }, [paymentId, router]);
     return null;

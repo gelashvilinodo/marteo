@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createPrismaClient } from "@/lib/prisma";
 import { getBillingOverview } from "@/lib/subscription/billing";
-import { readCheckoutResult } from "@/lib/subscription/bank";
+import { findProcessingCheckout, readCheckoutResult } from "@/lib/subscription/bank";
 import { PLAN_ADJECTIVES, PLAN_LABELS, REFUND_SUMMARY, YEARLY_PAID_MONTHS, isPaidTier, periodPrice } from "@/lib/subscription/plans";
 import { daysLeft, formatDay, LOCK_LABELS, PAYMENT_METHOD_LABELS, planTitle } from "@/components/plans/billing-format";
 import { CancelPlanButton } from "@/components/plans/PlanActions";
@@ -24,8 +24,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     try {
         // ბანკის გვერდიდან დაბრუნება: სტატუსს ბანკს ვეკითხებით, რომ გეგმა callback-ის მოლოდინის გარეშე ჩაირთოს.
         const paymentId = (await searchParams).payment;
-        const result = paymentId && /^[a-z0-9]{10,40}$/.test(paymentId) && membership.access.role === "OWNER"
+        const returned = paymentId && /^[a-z0-9]{10,40}$/.test(paymentId) && membership.access.role === "OWNER"
             ? await readCheckoutResult(prisma, membership.businessId, paymentId) : null;
+        // გვერდზე მოგვიანებით დაბრუნებისას (ბმულის გარეშე): ჯერ კიდევ დაუდასტურებელი Apple Pay / Google Pay გადახდა.
+        const processing = !returned && membership.access.role === "OWNER" ? await findProcessingCheckout(prisma, membership.businessId) : null;
+        const result = returned ?? (processing && { kind: "CHECKOUT" as const, status: "PENDING" as const, plan: processing.plan, amount: processing.amount, smsCount: null });
+        const watchId = returned ? paymentId : processing?.id;
         const { plan, period, usage, payments, prices } = await getBillingOverview(prisma, user.id, membership.businessId);
         const card = await prisma.subscription.findUnique({ where: { businessId: membership.businessId }, select: { bankCardMask: true, bankCardOrderId: true } });
         const paid = plan.tier && isPaidTier(plan.tier) ? plan.tier : null;
@@ -48,7 +52,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     </section>
 
                     {result && result.kind !== "SMS_PACK" && <PaymentResult status={result.status} plan={result.plan} amount={result.amount} />}
-                    {result?.status === "PENDING" && paymentId && <PaymentStatusWatcher paymentId={paymentId} />}
+                    {result?.status === "PENDING" && watchId && <PaymentStatusWatcher paymentId={watchId} />}
 
                     <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                         <section aria-labelledby="current-plan" className="rounded-2xl border border-border bg-surface p-5">
@@ -107,7 +111,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                                 <Icon icon="solar:card-bold-duotone" className="h-5 w-5 text-accent" aria-hidden="true" />გადახდის მეთოდი
                             </h2>
                             <p className="mt-3 text-sm leading-6 text-text-secondary">
-                                ბარათი ჯერ მიბმული არ არის. ის გეგმის პირველი გადახდისას მიებმება და ყოველთვიური გადახდა ავტომატურად შესრულდება.
+                                {card?.bankCardOrderId
+                                    ? <>ბარათი მიბმულია{card.bankCardMask ? ` (${card.bankCardMask})` : ""}. გეგმის შემდეგი გადახდა მისგან ავტომატურად შესრულდება.</>
+                                    : "ბარათი ჯერ მიბმული არ არის. ის გეგმის პირველი გადახდისას მიებმება და შემდეგი გადახდები ავტომატურად შესრულდება."}
                             </p>
                             <ul className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-text-secondary">
                                 {["Visa", "Mastercard", "Apple Pay", "Google Pay"].map(method => <li key={method} className="rounded-lg border border-border px-2.5 py-1">{method}</li>)}

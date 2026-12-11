@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import ModalBackdropDismiss from "@/components/ModalBackdropDismiss";
 import CookieConsent from "@/components/consent/CookieConsent";
-import DemoBadge from "@/components/DemoBadge";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -59,7 +58,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ModalBackdropDismiss />
         {children}
-        <DemoBadge />
         <CookieConsent />
       </body>
     </html>

@@ -1154,19 +1154,3 @@ input[type="checkbox"]:disabled {
     transition: none;
   }
 }
-
-/* დემო ნიშნის წერტილი - ნაზად, თითქმის შეუმჩნევლად ციმციმებს. */
-@keyframes demo-badge-pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(16 185 129 / 0.35); }
-  50% { opacity: 0.55; box-shadow: 0 0 0 3px rgb(16 185 129 / 0); }
-}
-
-.demo-badge-dot {
-  animation: demo-badge-pulse 2.8s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .demo-badge-dot {
-    animation: none;
-  }
-}

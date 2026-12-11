@@ -28,6 +28,23 @@ const TX_OPTIONS = { maxWait: 10_000, timeout: 30_000 };
 const CALLBACK_RECHECK_MS = [2_000, 4_000];
 const REFUND_STATUSES = new Set(["refund_requested", "refunded", "refunded_partially"]);
 
+// Apple Pay / Google Pay: ბანკი თანხას მაშინვე ჩამოჭრის, მაგრამ გადახდა ~15 წუთი "processing"-შია.
+// ამ დროს ახალი გადახდა ორჯერ ჩამოჭრიდა თანხას, ამიტომ ასეთ გადახდას ვპოულობთ (ჯერ ბანკს ვეკითხებით).
+const PROCESSING_WINDOW_MS = 30 * 60_000;
+export async function findProcessingCheckout(prisma: PrismaClient, businessId: string) {
+    const row = await prisma.bankPayment.findFirst({
+        where: { businessId, kind: "CHECKOUT", status: "PENDING", bankStatus: "processing", bankOrderId: { not: null }, createdAt: { gt: new Date(Date.now() - PROCESSING_WINDOW_MS) } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, bankOrderId: true, plan: true, amount: true },
+    });
+    if (!row) return null;
+    if (bogConfigured()) {
+        const status = await syncBankOrder(prisma, row.bankOrderId!).catch(() => "PENDING" as const);
+        if (status !== "PENDING") return null;
+    }
+    return { id: row.id, plan: row.plan, amount: row.amount.toFixed(2) };
+}
+
 // გადახდის დაწყება: ბანკში იქმნება შეკვეთა, ბარათი ავტოგანახლებისთვის ინახება და მომხმარებელი
 // ბანკის გვერდზე გადადის. გეგმა მხოლოდ დადასტურებული გადახდის შემდეგ ირთვება (applyBankReceipt).
 export async function startCheckout(prisma: PrismaClient, userId: string, businessId: string, target: unknown, period: unknown = "MONTHLY") {
@@ -38,6 +55,9 @@ export async function startCheckout(prisma: PrismaClient, userId: string, busine
     if (current.tier === target && current.interval === interval) throw new PlanActionError("ეს უკვე თქვენი გეგმაა.", 409);
     if (quote.kind === "downgrade") throw new PlanActionError("დაბალ გეგმაზე გადასვლას გადახდა არ სჭირდება.", 409);
     if (quote.amountDue <= 0) throw new PlanActionError("გადასახდელი თანხა არასწორია.", 409);
+    if (await findProcessingCheckout(prisma, businessId)) {
+        throw new PlanActionError("წინა გადახდა ჯერ მუშავდება. გეგმა მისი დადასტურებისთანავე ჩაირთვება (შეიძლება დაახლოებით 15 წუთი დასჭირდეს). ხელახლა გადახდა საჭირო არ არის.", 409);
+    }
     const business = await prisma.business.findUnique({ where: { id: businessId }, select: { name: true } });
     const row = await prisma.bankPayment.create({
         data: { businessId, userId, kind: "CHECKOUT", plan: target, interval, amount: quote.amountDue.toFixed(2), bonusDays: quote.kind === "upgrade" ? quote.days : 0 },
