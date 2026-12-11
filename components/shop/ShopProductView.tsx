@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { useShopBag } from "@/components/shop/ShopBag";
 import AnimatedPrice from "@/components/shop/AnimatedPrice";
+import ShopDescription from "@/components/shop/ShopDescription";
 import type { ShopPageColor, ShopPageProduct } from "@/lib/marteoshop/product-page";
+import { money } from "@/lib/marteoshop/money";
 
 const inStock = (stock: string) => Number(stock) > 0;
 const colorHasStock = (color: ShopPageColor) => color.sizes.some(size => inStock(size.stock));
@@ -14,6 +16,27 @@ const limeRound = "flex h-11 w-11 items-center justify-center rounded-full bg-[v
 const arrow = (side: string) => `${limeRound} absolute top-1/2 ${side} z-10 hidden -translate-y-1/2 lg:flex`;
 // ფერზე გადასვლისას პირველი ზომა, რომელსაც მარაგი აქვს.
 const firstSize = (color: ShopPageColor) => (color.sizes.find(size => inStock(size.stock)) ?? color.sizes[0]).id;
+// ტანსაცმლის ასოებიანი ზომები რიგით. თუ პროდუქტის ყველა ზომა ასეთია, ვაჩვენებთ მინიმუმ S–XL-ს.
+const LETTER_SIZES = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+const sizeKey = (size: string) => size.trim().toUpperCase().replace(/^2XL$/, "XXL").replace(/^3XL$/, "XXXL");
+
+/**
+ * ზომების ხაზი არჩეული ფერისთვის: ფერის ვარიანტები + ის ზომები, რაც ამ ფერს არ აქვს (variant: null — გადახაზული).
+ * ასოებიანი ზომებისთვის — სრული რიგი S-დან XL-მდე (ან უფრო ფართო, თუ პროდუქტს აქვს); სხვა ზომებისთვის —
+ * პროდუქტის ყველა ფერის ზომების გაერთიანება.
+ */
+function sizeSlots(product: ShopPageProduct, color: ShopPageColor) {
+    const own = new Map(color.sizes.filter(item => item.size).map(item => [sizeKey(item.size!), item]));
+    const all = product.colors.flatMap(item => item.sizes).flatMap(item => item.size ? [item.size] : []);
+    let labels: string[];
+    if (all.length && all.every(size => LETTER_SIZES.includes(sizeKey(size)))) {
+        const indexes = all.map(size => LETTER_SIZES.indexOf(sizeKey(size)));
+        labels = LETTER_SIZES.slice(Math.min(2, ...indexes), Math.max(5, ...indexes) + 1);
+    } else {
+        labels = [...new Map(all.map(size => [sizeKey(size), size])).values()];
+    }
+    return labels.map(label => ({ label: own.get(sizeKey(label))?.size ?? label, variant: own.get(sizeKey(label)) ?? null }));
+}
 
 /**
  * პროდუქტის გვერდი — ტელეფონზეც და დიდ ეკრანზეც ერთი და იგივე ღილაკები და ლოგიკა (დიდ ეკრანზე უბრალოდ ორ სვეტადაა):
@@ -21,7 +44,7 @@ const firstSize = (color: ShopPageColor) => (color.sizes.find(size => inStock(si
  * ფასის ზოლი („სულ ფასი“ = ფასი × რაოდენობა, კალათის ხატულა, ლაიმისფერი „ყიდვა“), ქვემოთ აღწერა და დეტალები.
  * ტელეფონზე: ფოტოზე მარცხნივ ზემოთ ლაიმისფერი „უკან“, მაღაზიის ზოლი სახელის ქვემოთაა, ფასის ზოლი კი sticky-ა —
  * ეკრანის ბოლოს მიჰყვება და აღწერის შემდეგ თავის ადგილზე ჩერდება. დიდ ეკრანზე მაღაზია აღწერის ბლოკშია.
- * ამოწურული ფერი გაფერმკრთალებულია, ამოწურული ზომა — გადახაზული. ბევრი ფერი / ზომა ერთ ხაზზე რჩება და ჰორიზონტალურად სქროლავს.
+ * ამოწურული ფერი გაფერმკრთალებულია, ამოწურული / არარსებული ზომა — წყვეტილი ჩარჩო და დიაგონალური ხაზი. ბევრი ფერი / ზომა ერთ ხაზზე რჩება და ჰორიზონტალურად სქროლავს.
  */
 export default function ShopProductView({ product, categoryLabel }: { product: ShopPageProduct; categoryLabel: string | null }) {
     const router = useRouter();
@@ -115,9 +138,10 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
     </div>;
 
     return <div>
-        <div className="mt-1 grid gap-5 lg:mt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
+        <div className="mt-1 grid gap-5 lg:mt-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-10">
+            {/* დიდ ეკრანზე ფოტო კვადრატია ეკრანის სიმაღლით (მაქს. 36rem), რომ ფოტო + არჩევანი ერთ ეკრანზე ჩანდეს. */}
             <section aria-label="ფოტოები" className="min-w-0 space-y-3">
-                <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-white"
+                <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-white lg:h-[max(22rem,min(calc(100vh-13rem),36rem))] lg:w-auto"
                     aria-roledescription="carousel" aria-label={`${product.name} — ${color.name}`}
                     onPointerDown={event => { swipeStart.current = event.clientX; }}
                     onPointerUp={event => {
@@ -166,17 +190,30 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
             </section>
 
             <section aria-label="პროდუქტი" className="flex min-w-0 flex-col gap-5 lg:gap-6">
+                {/* გული ყოველთვის ზემოთაა: სახელის პირველი ხაზი გულის შუაზეა (pt), გრძელი სახელი ქვემოთ გრძელდება, გული არ ინძრევა. */}
                 <div className="flex items-start gap-3">
-                    <h1 className="min-w-0 flex-1 break-words text-2xl font-bold leading-tight sm:text-3xl">{product.name}</h1>
+                    <h1 className="min-w-0 flex-1 break-words pt-[9px] text-2xl font-bold leading-tight sm:pt-[5px] sm:text-3xl">{product.name}</h1>
                     <button type="button" onClick={() => toggleFavorite(product.id)} aria-pressed={favorite}
                         aria-label={favorite ? "შენახულიდან ამოღება" : "შენახვა"} title={favorite ? "შენახულიდან ამოღება" : "შენახვა"}
-                        className={`mt-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm transition active:scale-90 ${favorite ? "border-[#0f1c2e] bg-[#0f1c2e] text-[var(--shop-logo)] dark:border-[var(--shop-logo)]" : "border-border bg-surface hover:border-primary hover:text-accent"}`}>
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm transition active:scale-90 ${favorite ? "border-[#0f1c2e] bg-[#0f1c2e] text-[var(--shop-logo)] dark:border-[var(--shop-logo)]" : "border-border bg-surface hover:border-primary hover:text-accent"}`}>
                         <Icon key={favorite ? "on" : "off"} icon={favorite ? "solar:heart-bold" : "solar:heart-linear"} className={`h-6 w-6 ${favorite ? "shop-heart-pop" : ""}`} aria-hidden="true" />
                     </button>
                 </div>
 
-                {/* ტელეფონზე მაღაზია სახელის ქვემოთაა; დიდ ეკრანზე — აღწერის ბლოკში. */}
-                {shopRow("flex lg:hidden")}
+                {/* ფასდაკლება: ლაიმისფერი ბლოკი სახელის ქვეშ, არჩეულ ფერს / ზომას მიჰყვება. მარჯვნივ — დანაზოგი ერთ ცალზე. */}
+                {variant.oldPrice && <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--shop-logo)] px-4 py-3 text-[var(--shop-on-primary)]">
+                    <div className="min-w-0">
+                        <p className="text-xs font-semibold opacity-80">ფასდაკლება {Math.round((1 - Number(variant.price) / Number(variant.oldPrice)) * 100)}%</p>
+                        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                            <AnimatedPrice value={Number(variant.price)} className="text-2xl font-bold" />
+                            <s className="text-sm opacity-70"><span className="sr-only">ძველი ფასი </span>{money(variant.oldPrice)}</s>
+                        </p>
+                    </div>
+                    <p className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#0f1c2e] px-3 py-1.5 text-sm font-semibold text-[var(--shop-logo)]">
+                        <Icon icon="solar:wallet-money-linear" className="h-4 w-4" aria-hidden="true" />
+                        <span className="sr-only">დანაზოგი </span>-{money((Number(variant.oldPrice) - Number(variant.price)).toFixed(2))}
+                    </p>
+                </div>}
 
                 <div role="group" aria-labelledby="shop-color-label">
                     <p id="shop-color-label" className="text-sm font-semibold">ფერი: <span className="font-normal text-text-secondary">{color.name}</span></p>
@@ -199,14 +236,19 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                     <div className="min-w-0 max-w-full flex-auto">
                         {showSizes && <div role="group" aria-label="ზომა" className="shop-row-scroll -mx-1 flex gap-2 overflow-x-auto p-1">
-                                {color.sizes.map(item => {
-                                    const available = inStock(item.stock);
-                                    const selected = item.id === variant.id;
-                                    return <button key={item.id} type="button" disabled={!available} aria-pressed={selected}
-                                        onClick={() => { setSizeId(item.id); setQuantity(1); }}
-                                        className={`h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl border px-3 text-sm font-semibold transition ${selected ? "border-primary bg-primary text-[var(--shop-on-primary,#fff)]"
-                                            : available ? "border-border bg-surface hover:border-accent" : "cursor-not-allowed border-dashed border-border bg-background text-text-secondary line-through"}`}>
-                                        {item.size ?? "—"}
+                                {sizeSlots(product, color).map(({ label, variant: item }) => {
+                                    const available = !!item && inStock(item.stock);
+                                    const selected = item?.id === variant.id;
+                                    return <button key={label} type="button" disabled={!available} aria-pressed={selected}
+                                        aria-label={available ? label : `${label} (მარაგში არ არის)`} title={available ? undefined : "მარაგში არ არის"}
+                                        onClick={() => { if (item) { setSizeId(item.id); setQuantity(1); } }}
+                                        className={`relative h-11 min-w-11 shrink-0 overflow-hidden whitespace-nowrap rounded-xl border px-3 text-sm font-semibold transition ${selected ? "border-primary bg-primary text-[var(--shop-on-primary,#fff)]"
+                                            : available ? "border-border bg-surface hover:border-accent" : "cursor-not-allowed border-dashed border-text-secondary/40 bg-background text-text-secondary/60"}`}>
+                                        {label}
+                                        {/* არარსებული / ამოწურული ზომა: წყვეტილი ჩარჩო + ყუთზე გადასმული დიაგონალური ხაზი. */}
+                                        {!available && <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full text-text-secondary/45" viewBox="0 0 10 10" preserveAspectRatio="none">
+                                            <line x1="0" y1="10" x2="10" y2="0" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                                        </svg>}
                                     </button>;
                                 })}
                         </div>}
@@ -224,16 +266,18 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
                 {stockText && <p role="status" className={`mt-2 text-sm ${stockClass}`}>{stockText}</p>}
                 </div>
 
+                {/* მაღაზია ზომების ქვეშ (ტელეფონზეც და დიდ ეკრანზეც); დიდ ეკრანზე ფასის ზოლის ზემოთაა, თხელი ხაზით გამოყოფილი. */}
+                {shopRow("flex lg:border-t lg:border-border lg:pt-5")}
+
                 {/* დიდ ეკრანზე ფასის ზოლი არჩევანის ქვემოთაა (ტელეფონზე — აღწერის შემდეგ, sticky). */}
                 <div className="hidden lg:block">{buyBar}</div>
             </section>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
             <section aria-labelledby="shop-description" className="min-w-0 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-6">
                 <h2 id="shop-description" className="mb-3 text-lg font-semibold">აღწერა</h2>
-                <p className="whitespace-pre-line break-words text-text-secondary">{product.description}</p>
-                {shopRow("mt-6 hidden border-t border-border pt-5 lg:flex")}
+                <ShopDescription text={product.description} />
             </section>
             <section aria-labelledby="shop-details" className="min-w-0 lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:p-6">
                 <h2 id="shop-details" className="mb-3 text-lg font-semibold">დეტალები</h2>

@@ -16,10 +16,10 @@ export type ShopPublishPayload = {
     category: string;
     brand: string | null;
     description: string;
-    colors: Array<{ name: string; hex: string; photos: string[]; sizes: Array<{ stockId: string; size: string | null; price: string }> }>;
+    colors: Array<{ name: string; hex: string; photos: string[]; sizes: Array<{ stockId: string; size: string | null; price: string; discountPrice: string | null }> }>;
 };
 
-type ParsedSize = { stockId: string; size: string | null; price: string };
+type ParsedSize = { stockId: string; size: string | null; price: string; discountPrice: string | null };
 type ParsedColor = { name: string; hex: string; photos: string[]; sizes: ParsedSize[] };
 type Parsed = { kind: "products" | "materials"; name: string; category: string; brand: string | null; description: string; colors: ParsedColor[] };
 
@@ -48,8 +48,8 @@ function price(value: unknown) {
     return amount.toFixed(2);
 }
 
-// ფოტო მხოლოდ ამ ბიზნესის საცავიდან, /api/marteoshop/photos-ით ატვირთული.
-function photo(value: unknown, businessId: string) {
+// ფოტო მხოლოდ ამ ბიზნესის საცავიდან, /api/marteoshop/photos-ით ატვირთული (მაღაზიის ქავერიც).
+export function photo(value: unknown, businessId: string) {
     if (typeof value !== "string" || !value.startsWith(`${STORAGE_PREFIX}${businessId}/`)) return fail("ფოტო არასწორია. ატვირთეთ ხელახლა.");
     const file = value.slice(STORAGE_PREFIX.length + businessId.length + 1);
     if (!/^[0-9a-f-]{36}(\.full)?\.(webp|jpg|png)$/.test(file)) return fail("ფოტო არასწორია. ატვირთეთ ხელახლა.");
@@ -96,7 +96,14 @@ export function parsePublishPayload(body: unknown, businessId: string): Parsed {
             const key = size?.toLowerCase() ?? "";
             if (sizeNames.has(key)) fail(`„${colorName}“: ერთი ზომა ორჯერაა.`);
             sizeNames.add(key);
-            return { stockId: rawSize.stockId, size, price: price(rawSize.price) };
+            const full = price(rawSize.price);
+            // ფასდაკლება არასავალდებულოა; თუ არის, ძველ ფასზე ნაკლები უნდა იყოს.
+            let discountPrice: string | null = null;
+            if (rawSize.discountPrice !== null && rawSize.discountPrice !== undefined && rawSize.discountPrice !== "") {
+                discountPrice = price(rawSize.discountPrice);
+                if (Number(discountPrice) >= Number(full)) fail("ფასდაკლებული ფასი ძველ ფასზე ნაკლები უნდა იყოს.");
+            }
+            return { stockId: rawSize.stockId, size, price: full, discountPrice };
         });
         return { name: colorName, hex: raw.hex as string, photos: colorPhotos, sizes };
     });
@@ -134,7 +141,7 @@ async function writeColors(tx: Tx, productId: string, input: Parsed) {
         await tx.shopProductPhoto.createMany({ data: color.photos.map((url, position) => ({ colorId: created.id, url, position })) });
         await tx.shopProductVariant.createMany({
             data: color.sizes.map((size, position) => ({
-                shopProductId: productId, colorId: created.id, position, size: size.size, price: size.price,
+                shopProductId: productId, colorId: created.id, position, size: size.size, price: size.price, discountPrice: size.discountPrice,
                 ...(materials ? { materialId: size.stockId } : { inventoryItemId: size.stockId }),
             })),
         });

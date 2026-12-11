@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import type { ShopCartLine, ShopCartOption } from "@/lib/marteoshop/bag";
 import AnimatedPrice from "@/components/shop/AnimatedPrice";
+import { money } from "@/lib/marteoshop/money";
 
 const inStock = (option: ShopCartOption) => Number(option.stock) >= 1;
 
@@ -69,7 +70,10 @@ export default function CartVariantDialog({ line, onClose, onSave }: {
                 </div>
                 <div className="min-w-0 py-1">
                     <h2 id={`edit-${line.variantId}`} className="line-clamp-2 font-bold leading-snug">{line.productName}</h2>
-                    <p className="mt-1 text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]"><AnimatedPrice value={Number(selected.price)} /></p>
+                    <p className="mt-1 flex items-baseline gap-2 text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]">
+                        <AnimatedPrice value={Number(selected.price)} />
+                        {selected.oldPrice && <s className="text-sm font-medium text-text-secondary">{money(selected.oldPrice)}</s>}
+                    </p>
                 </div>
             </div>
 

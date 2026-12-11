@@ -27,7 +27,8 @@ export type ShopCartLine = {
     productId: string; productName: string;
     businessName: string; businessSlug: string | null;
     color: string; hex: string; size: string | null;
-    price: string; stock: string; photoUrl: string | null;
+    // price = რასაც მყიდველი იხდის (ფასდაკლებით, თუ აქვს); oldPrice = ძველი ფასი, მხოლოდ ფასდაკლებისას.
+    price: string; oldPrice: string | null; stock: string; photoUrl: string | null;
     // პროდუქტი ბიზნესმა დამალა — ყიდვა აღარ შეიძლება, მაგრამ ხაზი ჩანს, რომ მყიდველმა წაშალოს.
     hidden: boolean;
     unit: string | null;
@@ -35,20 +36,22 @@ export type ShopCartLine = {
     options: ShopCartOption[];
 };
 
-export type ShopCartOption = { id: string; color: string; hex: string; size: string | null; price: string; stock: string; photoUrl: string | null };
+export type ShopCartOption = { id: string; color: string; hex: string; size: string | null; price: string; oldPrice: string | null; stock: string; photoUrl: string | null };
 
 /** კალათის გვერდის ხაზები: ფასი და მარაგი ყოველთვის ახლანდელია (მთავარი მარაგიდან). */
 export async function getShopCartLines(reader: Reader, customerId: string): Promise<ShopCartLine[]> {
     const rows = await reader.$queryRaw<ShopCartLine[]>(sql`
         SELECT ci."variantId", ci.quantity, sp.id "productId", sp.name "productName",
             b.name "businessName", b."shopSlug" "businessSlug",
-            c.name color, c.hex, v.size, v.price::text price, greatest(${goodStockSql}, 0)::text stock,
+            c.name color, c.hex, v.size, coalesce(v."discountPrice", v.price)::text price,
+            CASE WHEN v."discountPrice" IS NOT NULL THEN v.price::text END "oldPrice", greatest(${goodStockSql}, 0)::text stock,
             (SELECT ph.url FROM "ShopProductPhoto" ph WHERE ph."colorId" = c.id ORDER BY ph.position LIMIT 1) "photoUrl",
             sp."hiddenAt" IS NOT NULL hidden,
             (SELECT m.unit FROM "Material" m WHERE m.id = v."materialId") unit,
             -- შიდა ალიასი v ჩრდილავს გარეს, რომ goodStockSql ყოველ ვარიანტზე ითვლიდეს.
             (SELECT coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'color', oc.name, 'hex', oc.hex, 'size', v.size,
-                    'price', v.price::text, 'stock', greatest(${goodStockSql}, 0)::text,
+                    'price', coalesce(v."discountPrice", v.price)::text,
+                    'oldPrice', CASE WHEN v."discountPrice" IS NOT NULL THEN v.price::text END, 'stock', greatest(${goodStockSql}, 0)::text,
                     'photoUrl', (SELECT ph.url FROM "ShopProductPhoto" ph WHERE ph."colorId" = oc.id ORDER BY ph.position LIMIT 1))
                     ORDER BY oc.position, v.position), '[]'::jsonb)
                 FROM "ShopProductVariant" v JOIN "ShopProductColor" oc ON oc.id = v."colorId"
@@ -63,9 +66,11 @@ export async function getShopCartLines(reader: Reader, customerId: string): Prom
     `);
     for (const row of rows) {
         row.price = new Decimal(row.price).toFixed(2);
+        row.oldPrice = row.oldPrice === null ? null : new Decimal(row.oldPrice).toFixed(2);
         row.stock = new Decimal(row.stock).toString();
         for (const option of row.options) {
             option.price = new Decimal(option.price).toFixed(2);
+            option.oldPrice = option.oldPrice === null ? null : new Decimal(option.oldPrice).toFixed(2);
             option.stock = new Decimal(option.stock).toString();
         }
     }

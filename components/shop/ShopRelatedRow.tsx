@@ -72,7 +72,7 @@ export default function ShopRelatedRow({ productId, kind, title }: { productId: 
 
         {items
             ? <ul ref={rowRef} onScroll={updateEdges}
-                className="shop-row-scroll -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-1 sm:-mx-6 sm:scroll-px-6 sm:gap-4 sm:px-6">
+                className="shop-row-scroll shop-row-no-bar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-1 sm:-mx-6 sm:scroll-px-6 sm:gap-4 sm:px-6">
                 {items.map(item => <li key={item.id} className={cardWidth}><StorefrontCard product={item} /></li>)}
             </ul>
             // ჩატვირთვამდე იგივე სიმაღლის ჩონჩხი, რომ გვერდი არ ახტეს.

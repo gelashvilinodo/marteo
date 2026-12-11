@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getAdminUser } from "@/lib/admin/authorization";
 import ShopHeader, { ShopHeaderView } from "@/components/shop/ShopHeader";
 import ShopScrollArea from "@/components/shop/ShopScrollArea";
+import { ShopLineBar } from "@/components/shop/ShopLine";
 import { ShopAuthProvider } from "@/components/shop/ShopAuth";
 import { ShopBagProvider } from "@/components/shop/ShopBag";
 import { getShopCustomer } from "@/lib/marteoshop/customer-auth";
@@ -47,6 +48,8 @@ export default async function MarteoShopLayout({ children }: { children: ReactNo
         <ShopAuthProvider initialCustomer={customer && { email: customer.email, name: customer.name, avatarUrl: customer.avatarUrl }}>
             <ShopBagProvider initialBag={bag}>
                 <Suspense fallback={<ShopHeaderView />}><ShopHeader /></Suspense>
+                {/* ლაიმისფერი ზოლი ჰედერს ეკვრის და სქროლის გარეთაა — ყველა გვერდზე ერთ ადგილას დგას; შიგთავსს გვერდები სვამს (ShopLine). */}
+                <ShopLineBar />
                 <ShopScrollArea>{children}</ShopScrollArea>
             </ShopBagProvider>
         </ShopAuthProvider>

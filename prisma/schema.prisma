@@ -257,6 +257,8 @@ model Business {
   logoUrl         String?
   // marteoShop-ის მისამართი (/shop/<shopSlug>): სახელიდან ერთხელ იქმნება და აღარ იცვლება.
   shopSlug        String?      @unique
+  // marteoShop-ის მაღაზიის გვერდის ქავერი (დაბალი, განიერი ფოტო); ცარიელი = ქავერი არ არის.
+  shopCoverUrl    String?
 
   phone       String?
   email       String?
@@ -2155,6 +2157,8 @@ model ShopProductVariant {
   // null — „ზომა არ აქვს“.
   size            String?
   price           Decimal @db.Decimal(12, 2)
+  // ფასდაკლებული ფასი; ცარიელი = ფასდაკლება არ არის. ყოველთვის price-ზე ნაკლებია (CHECK).
+  discountPrice   Decimal? @db.Decimal(12, 2)
   position        Int     @default(0)
 
   shopProduct   ShopProduct      @relation(fields: [shopProductId], references: [id], onDelete: Cascade)

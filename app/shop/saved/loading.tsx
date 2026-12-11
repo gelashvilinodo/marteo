@@ -7,8 +7,6 @@ const card = "bg-surface shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] ring-1 r
 export default function ShopSavedLoading() {
     // ჰედერი layout-შია და ჩატვირთვისას ადგილზე რჩება; ჩონჩხი მხოლოდ გვერდის შიგთავსია.
     return <div>
-        {/* ლაიმისფერი ზოლის ადგილი (SavedInfoLine), რომ ჩატვირთვისას გვერდი არ ჩამოიწიოს. */}
-        <div className="h-8 bg-[var(--shop-logo,var(--color-border))]" />
         <main className="mx-auto max-w-7xl animate-pulse px-4 pb-16 pt-8 motion-reduce:animate-none sm:px-6" aria-busy="true">
             <p role="status" className="sr-only">იტვირთება…</p>
             <div className="mb-6 flex items-center justify-between gap-2">

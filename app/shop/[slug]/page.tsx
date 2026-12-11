@@ -1,36 +1,32 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getAdminUser } from "@/lib/admin/authorization";
-import { createPgReader } from "@/lib/database/pg-reader";
-import { isShopSlug } from "@/lib/marteoshop/shop-slug";
-import { getShopBySlug } from "@/lib/marteoshop/storefront";
+import { loadShopPage } from "@/lib/marteoshop/shop-page";
 import StorefrontBrowser, { type StorefrontSearchParams } from "@/components/shop/StorefrontBrowser";
+import ShopProductsSkeleton from "@/components/shop/ShopProductsSkeleton";
 
 export const dynamic = "force-dynamic";
 
-/** ერთი მაღაზიის გვერდი marteoShop-ში: /shop/chemi-biznesi. ბიზნესი ამ ბმულს თავის მომხმარებლებს უზიარებს. */
+/**
+ * ერთი მაღაზიის გვერდი marteoShop-ში: /shop/chemi-biznesi. ბიზნესი ამ ბმულს თავის მომხმარებლებს უზიარებს.
+ * აქ მხოლოდ პროდუქტებია; ქავერი, ზოლი და კატეგორიები layout.tsx-შია (ShopShell).
+ * კატეგორიის / ძებნის / გვერდის შეცვლისას მისამართის მხოლოდ ?-ის შემდეგი ნაწილი იცვლება და Next.js loading.tsx-ს
+ * აღარ აჩვენებს, ამიტომ პროდუქტები საკუთარ Suspense-შია: key ახალია → მაშინვე ჩონჩხი, მერე პროდუქტები.
+ */
 export default async function MarteoShopBusinessPage({ params, searchParams }: {
     params: Promise<{ slug: string }>;
     searchParams: Promise<StorefrontSearchParams>;
 }) {
+    const [{ slug }, query] = await Promise.all([params, searchParams]);
+    return <Suspense key={JSON.stringify(query)} fallback={<ShopProductsSkeleton />}>
+        <ShopProducts slug={slug} searchParams={query} />
+    </Suspense>;
+}
+
+async function ShopProducts({ slug, searchParams }: { slug: string; searchParams: StorefrontSearchParams }) {
     // ჯერ მხოლოდ ადმინ პანელიდან იხსნება; სხვებისთვის გვერდი არ არსებობს.
     if (!await getAdminUser()) notFound();
-    const { slug } = await params;
-    if (!isShopSlug(slug)) notFound();
-
-    const reader = createPgReader();
-    const shop = await getShopBySlug(reader, slug).finally(() => reader.$disconnect());
-    if (!shop) notFound();
-
-    return <StorefrontBrowser basePath={`/shop/${shop.slug}`} searchParams={await searchParams} businessId={shop.id} allHeading="ყველა პროდუქტი"
-        hero={<section aria-labelledby="shop-hero" className="flex items-center gap-4 py-8 sm:py-10">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-surface sm:h-20 sm:w-20">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {shop.logoUrl ? <img src={shop.logoUrl} alt="" className="h-full w-full object-contain" />
-                    : <span aria-hidden="true" className="text-2xl font-bold text-accent">{Array.from(shop.name)[0]}</span>}
-            </span>
-            <div className="min-w-0">
-                <h1 id="shop-hero" className="break-words text-2xl font-bold sm:text-3xl">{shop.name}</h1>
-                <p className="mt-1 text-text-secondary">მაღაზია marteoShop-ში</p>
-            </div>
-        </section>} />;
+    const loaded = await loadShopPage(slug);
+    if (!loaded) notFound();
+    return <StorefrontBrowser basePath={`/shop/${loaded.shop.slug}`} searchParams={searchParams} businessId={loaded.shop.id} allHeading="ყველა პროდუქტი" chips={false} />;
 }

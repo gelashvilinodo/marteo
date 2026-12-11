@@ -7,12 +7,20 @@ type Reader = { $queryRaw<T>(statement: Sql): Promise<T> };
 export type StorefrontCard = {
     id: string; name: string; category: string;
     businessName: string; businessLogoUrl: string | null;
+    // მთავარი ფოტო (= photos[0]).
     photoUrl: string | null;
+    // ქარდზე გადასაფურცლი ფოტოები (მაქს. 5, ერთი ფერის).
+    photos: string[];
     minPrice: string; maxPrice: string;
     // ამოწურული ფერი ქარდზე გაფერმკრთალებულია.
     colors: Array<{ name: string; hex: string; inStock: boolean }>;
     // ქარდიდან კალათაში დასამატებლად: მხოლოდ მარაგის მქონე ვარიანტები (ფერი + ზომა).
-    variants: Array<{ id: string; color: string; hex: string; size: string | null; price: string }>;
+    // price = ფასი, რასაც მყიდველი იხდის (ფასდაკლებით, თუ აქვს); oldPrice = ძველი ფასი, მხოლოდ ფასდაკლებისას.
+    variants: Array<{ id: string; color: string; hex: string; size: string | null; price: string; oldPrice: string | null }>;
+    // ქარდის ფასდაკლების ნიშანი (null — ფასდაკლება არცერთ მარაგის მქონე ვარიანტს არ აქვს).
+    // percent — უდიდესი პროცენტი; upTo — პროცენტები / ფასები განსხვავდება („-30%-მდე“);
+    // oldPrice — ძველი ფასი, მხოლოდ როცა ყველა ვარიანტს ერთი ფასი და ერთი ძველი ფასი აქვს.
+    discount: { percent: number; upTo: boolean; oldPrice: string | null } | null;
     // მოკლე აღწერა ქარდზე (პირველი ~160 სიმბოლო).
     summary: string;
 };
@@ -54,6 +62,8 @@ export async function getStorefront(reader: Reader, filters: {
     // პროდუქტის გვერდის ქვედა ზოლებისთვის: ეს პროდუქტი / ეს მაღაზია გამოირიცხება, რაოდენობა შეზღუდულია,
     // და ეს ქვეკატეგორია (preferCategory) პირველ რიგში მოდის.
     excludeProductId?: string; excludeBusinessId?: string; limit?: number; preferCategory?: string;
+    // ფასდაკლებების გვერდი (/shop?view=sale): მხოლოდ პროდუქტები, რომელთა მარაგის მქონე ვარიანტს ფასდაკლება აქვს.
+    sale?: boolean;
 }): Promise<Storefront> {
     const words = filters.q.slice(0, 150).split(/\s+/).filter(Boolean).slice(0, 8);
     const search = words.length
@@ -75,19 +85,22 @@ export async function getStorefront(reader: Reader, filters: {
 
     const [row] = await reader.$queryRaw<{ snapshot: Storefront }[]>(sql`
         WITH stock AS MATERIALIZED (
-            SELECT v.id, v."shopProductId", v."colorId", v.size, v.position, v.price, ${goodStockSql} good
+            -- price = რასაც მყიდველი იხდის (ფასდაკლებით); "oldPrice" მხოლოდ ფასდაკლებისას.
+            SELECT v.id, v."shopProductId", v."colorId", v.size, v.position, coalesce(v."discountPrice", v.price) price,
+                CASE WHEN v."discountPrice" IS NOT NULL THEN v.price END "oldPrice", ${goodStockSql} good
             FROM "ShopProductVariant" v JOIN "ShopProduct" sp ON sp.id = v."shopProductId"
             WHERE sp."hiddenAt" IS NULL
         ), visible AS MATERIALIZED (
             SELECT sp.id, sp."businessId", sp.name, sp.category, left(sp.description, 160) summary, sp."publishedAt", b.name "businessName", b."logoUrl" "businessLogoUrl",
-                min(s.price) FILTER (WHERE s.good > 0) "minPrice", max(s.price) FILTER (WHERE s.good > 0) "maxPrice"
+                min(s.price) FILTER (WHERE s.good > 0) "minPrice", max(s.price) FILTER (WHERE s.good > 0) "maxPrice",
+                bool_or(s."oldPrice" IS NOT NULL AND s.good > 0) "onSale"
             FROM "ShopProduct" sp
             JOIN "Business" b ON b.id = sp."businessId"
             JOIN stock s ON s."shopProductId" = sp.id
             GROUP BY sp.id, b.id
             HAVING count(*) FILTER (WHERE s.good > 0) > 0
         ), searched AS (
-            SELECT v.* FROM visible v WHERE ${search} AND ${businessFilter} AND ${idFilter} AND ${excludeFilter}
+            SELECT v.* FROM visible v WHERE ${search} AND ${businessFilter} AND ${idFilter} AND ${excludeFilter} AND ${filters.sale ? sql`v."onSale"` : sql`TRUE`}
         ), matching AS (
             SELECT v.* FROM searched v WHERE ${categoryFilter}
         ), pages AS (
@@ -110,25 +123,50 @@ export async function getStorefront(reader: Reader, filters: {
                 'id', r.id, 'name', r.name, 'category', r.category, 'summary', r.summary,
                 'businessName', r."businessName", 'businessLogoUrl', r."businessLogoUrl",
                 'minPrice', r."minPrice"::text, 'maxPrice', r."maxPrice"::text,
-                -- მთავარი ფოტო: პირველი ფერი, რომელსაც მარაგი აქვს.
-                'photoUrl', (SELECT ph.url FROM "ShopProductColor" c JOIN "ShopProductPhoto" ph ON ph."colorId" = c.id
-                    WHERE c."shopProductId" = r.id
-                    ORDER BY EXISTS (SELECT 1 FROM stock s WHERE s."colorId" = c.id AND s.good > 0) DESC, c.position, ph.position LIMIT 1),
+                -- ქარდის ფოტოები: პირველი ფერი, რომელსაც მარაგი აქვს — მისი პირველი 5 ფოტო (ქარდზე გადასაფურცლად; დანარჩენი პროდუქტის გვერდზეა).
+                'photos', coalesce((SELECT jsonb_agg(p.url ORDER BY p.position) FROM (
+                    SELECT ph.url, ph.position FROM "ShopProductPhoto" ph
+                    WHERE ph."colorId" = (SELECT c.id FROM "ShopProductColor" c
+                        WHERE c."shopProductId" = r.id AND EXISTS (SELECT 1 FROM "ShopProductPhoto" x WHERE x."colorId" = c.id)
+                        ORDER BY EXISTS (SELECT 1 FROM stock s WHERE s."colorId" = c.id AND s.good > 0) DESC, c.position LIMIT 1)
+                    ORDER BY ph.position LIMIT 5) p), '[]'::jsonb),
                 'colors', coalesce((SELECT jsonb_agg(jsonb_build_object('name', c.name, 'hex', c.hex,
                         'inStock', EXISTS (SELECT 1 FROM stock s WHERE s."colorId" = c.id AND s.good > 0)) ORDER BY c.position)
                     FROM "ShopProductColor" c WHERE c."shopProductId" = r.id), '[]'::jsonb),
-                'variants', coalesce((SELECT jsonb_agg(jsonb_build_object('id', s.id, 'color', c.name, 'hex', c.hex, 'size', s.size, 'price', s.price::text)
+                'variants', coalesce((SELECT jsonb_agg(jsonb_build_object('id', s.id, 'color', c.name, 'hex', c.hex, 'size', s.size, 'price', s.price::text, 'oldPrice', s."oldPrice"::text)
                         ORDER BY c.position, s.position)
                     FROM stock s JOIN "ShopProductColor" c ON c.id = s."colorId" WHERE s."shopProductId" = r.id AND s.good > 0), '[]'::jsonb)
             ) ORDER BY r.rank) FROM page_rows r), '[]'::jsonb)
         ) snapshot FROM paging pg
     `);
     for (const item of row.snapshot.items) {
+        item.photoUrl = item.photos[0] ?? null;
         item.minPrice = new Decimal(item.minPrice).toFixed(2);
         item.maxPrice = new Decimal(item.maxPrice).toFixed(2);
-        for (const variant of item.variants) variant.price = new Decimal(variant.price).toFixed(2);
+        for (const variant of item.variants) {
+            variant.price = new Decimal(variant.price).toFixed(2);
+            variant.oldPrice = variant.oldPrice === null ? null : new Decimal(variant.oldPrice).toFixed(2);
+        }
+        item.discount = cardDiscount(item.variants);
     }
     return row.snapshot;
+}
+
+/** ფასდაკლების პროცენტი ქარდისთვის / პროდუქტის გვერდისთვის, მთელ რიცხვამდე დამრგვალებული. */
+export function discountPercent(price: string, oldPrice: string) {
+    return Math.round((1 - Number(price) / Number(oldPrice)) * 100);
+}
+
+function cardDiscount(variants: StorefrontCard["variants"]): StorefrontCard["discount"] {
+    if (!variants.some(variant => variant.oldPrice)) return null;
+    const percents = variants.map(variant => variant.oldPrice ? discountPercent(variant.price, variant.oldPrice) : 0);
+    const first = variants[0];
+    const samePrice = variants.every(variant => variant.price === first.price && variant.oldPrice === first.oldPrice);
+    return {
+        percent: Math.max(...percents),
+        upTo: !samePrice && percents.some(percent => percent !== percents[0]),
+        oldPrice: samePrice ? first.oldPrice : null,
+    };
 }
 
 /** მთავარი გვერდის ზოლისთვის: რამდენი მაღაზია და პროდუქტი ჩანს ახლა (იგივე წესით, რაც ბადეში — დაუმალავი და მარაგით). */
@@ -141,12 +179,37 @@ export async function getStorefrontTotals(reader: Reader): Promise<{ shops: numb
     return row ?? { shops: 0, products: 0 };
 }
 
-export type StorefrontShop = { id: string; name: string; logoUrl: string | null; slug: string };
+/**
+ * ერთი მაღაზიის გვერდისთვის (ლაიმისფერი ზოლი და კატეგორიების სია): რამდენი პროდუქტი ჩანს, რომელ კატეგორიაში
+ * (ჯგუფის გასაღები → რაოდენობა), რამდენს აქვს ფასდაკლება (მარაგში მყოფ ვარიანტზე) და რა წლიდანაა მართეოზე.
+ * ძებნისგან დამოუკიდებელია, რომ ზოლი და კატეგორიების სია ძებნისას არ იცვლებოდეს.
+ */
+export type ShopOverview = { products: number; discounts: number; joinedYear: number; groups: Record<string, number> };
+
+export async function getShopOverview(reader: Reader, businessId: string): Promise<ShopOverview> {
+    const [row] = await reader.$queryRaw<{ overview: Omit<ShopOverview, "groups"> & { groups: Record<string, number> | null } }[]>(sql`
+        WITH visible AS (
+            SELECT sp.id, split_part(sp.category, '/', 1) "group", bool_or(v."discountPrice" IS NOT NULL) discounted
+            FROM "ShopProductVariant" v JOIN "ShopProduct" sp ON sp.id = v."shopProductId"
+            WHERE sp."businessId" = ${businessId} AND sp."hiddenAt" IS NULL AND ${goodStockSql} > 0
+            GROUP BY sp.id
+        )
+        SELECT jsonb_build_object(
+            'products', (SELECT count(*)::int FROM visible),
+            'discounts', (SELECT count(*) FILTER (WHERE discounted)::int FROM visible),
+            'joinedYear', (SELECT extract(year FROM "createdAt")::int FROM "Business" WHERE id = ${businessId}),
+            'groups', (SELECT jsonb_object_agg("group", n) FROM (SELECT "group", count(*)::int n FROM visible GROUP BY 1) g)
+        ) overview
+    `);
+    return { ...row.overview, groups: row.overview.groups ?? {} };
+}
+
+export type StorefrontShop = { id: string; name: string; logoUrl: string | null; coverUrl: string | null; slug: string };
 
 /** მაღაზია მისამართით (/shop/<slug>). */
 export async function getShopBySlug(reader: Reader, slug: string): Promise<StorefrontShop | null> {
     const [row] = await reader.$queryRaw<StorefrontShop[]>(sql`
-        SELECT id, name, "logoUrl", "shopSlug" slug FROM "Business" WHERE "shopSlug" = ${slug}
+        SELECT id, name, "logoUrl", "shopCoverUrl" "coverUrl", "shopSlug" slug FROM "Business" WHERE "shopSlug" = ${slug}
     `);
     return row ?? null;
 }

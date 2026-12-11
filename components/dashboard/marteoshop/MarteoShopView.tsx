@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import ShopLinkCard from "@/components/dashboard/marteoshop/ShopLinkCard";
+import ShopCoverCard from "@/components/dashboard/marteoshop/ShopCoverCard";
 import ShopStockPicker from "@/components/dashboard/marteoshop/ShopStockPicker";
 import ShopProductEditor from "@/components/dashboard/marteoshop/ShopProductEditor";
 import ShopProductCard from "@/components/dashboard/marteoshop/ShopProductCard";
@@ -11,7 +12,10 @@ import { draftFromSaved, draftFromStock, type ShopDraft } from "@/lib/marteoshop
 import type { SavedShopProduct } from "@/lib/marteoshop/edit";
 import type { ShopProductList } from "@/lib/marteoshop/list";
 
-export default function MarteoShopView({ allowMaterials, list, q, shopUrl }: { allowMaterials: boolean; list: ShopProductList; q: string; shopUrl: string | null }) {
+export default function MarteoShopView({ allowMaterials, list, q, shopUrl, cover }: {
+    allowMaterials: boolean; list: ShopProductList; q: string; shopUrl: string | null;
+    cover: { url: string | null; name: string; logoUrl: string | null };
+}) {
     const router = useRouter();
     const pathname = usePathname();
     const [pending, startTransition] = useTransition();
@@ -54,6 +58,7 @@ export default function MarteoShopView({ allowMaterials, list, q, shopUrl }: { a
             </div>
 
             {shopUrl && <ShopLinkCard url={shopUrl} />}
+            <ShopCoverCard coverUrl={cover.url} name={cover.name} logoUrl={cover.logoUrl} />
 
             {message && <p role="status" className="flex items-start gap-2 rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-text-primary">
                 <Icon icon="solar:check-circle-bold" className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />{message}

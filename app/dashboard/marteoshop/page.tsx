@@ -33,7 +33,11 @@ export default async function MarteoShopDashboardPage({ searchParams }: { search
     const list = await getShopProductList(reader, membership.businessId, q, page).finally(() => reader.$disconnect());
     // მაღაზიის მისამართი პირველად აქ იქმნება (ბიზნესის სახელიდან) და შემდეგ აღარ იცვლება.
     const prisma = createPrismaClient();
-    const slug = await ensureShopSlug(prisma, membership.businessId).finally(() => prisma.$disconnect());
+    const [slug, business] = await Promise.all([
+        ensureShopSlug(prisma, membership.businessId),
+        prisma.business.findUnique({ where: { id: membership.businessId }, select: { shopCoverUrl: true } }),
+    ]).finally(() => prisma.$disconnect());
 
-    return <MarteoShopView allowMaterials={hasBusinessFeature(membership.business.mode, "manufacturing")} list={list} q={q} shopUrl={slug ? shopPageUrl(slug) : null} />;
+    return <MarteoShopView allowMaterials={hasBusinessFeature(membership.business.mode, "manufacturing")} list={list} q={q} shopUrl={slug ? shopPageUrl(slug) : null}
+        cover={{ url: business?.shopCoverUrl ?? null, name: membership.business.name, logoUrl: membership.business.logoUrl }} />;
 }

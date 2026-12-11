@@ -54,7 +54,9 @@ export default function ShopScrollArea({ children }: { children: ReactNode }) {
         };
     }, []);
 
-    return <div id="shop-scroll" ref={scrollRef} className="shop-scroll min-h-0 flex-1 overflow-y-auto">
+    // overflow-x-hidden: overflow-y-auto მარტო ჰორიზონტალურ სქროლსაც რთავს — კალათის ქარდი მარჯვნივ რომ გადის,
+    // გვერდი გვერდულად აღარ უნდა სქროლავდეს (გასრიალების ანიმაციაც ამით ფუჭდებოდა).
+    return <div id="shop-scroll" ref={scrollRef} className="shop-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         <div ref={contentRef}>{children}</div>
     </div>;
 }

@@ -4,6 +4,7 @@ import { useRef, type ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import { money } from "@/components/shop/StorefrontCard";
 import { useAutoScrollLine } from "@/components/shop/useAutoScrollLine";
+import ShopLine from "@/components/shop/ShopLine";
 
 /**
  * შენახულების ლაიმისფერი ზოლი ჰედერის ქვემოთ (როგორც მთავარ გვერდზე ShopInfoLine).
@@ -12,7 +13,13 @@ import { useAutoScrollLine } from "@/components/shop/useAutoScrollLine";
  * და თავისითაც ნელა მიდის მარცხნივ, დაუსრულებლად: ორი ერთნაირი ასლია და ნახევარზე უკან ვხტებით, რაც არ ჩანს.
  * შეხებისას ჩერდება, აშვებიდან ცოტა ხანში ისევ იწყებს.
  */
-export default function SavedInfoLine({ count, total, ranged, inCart }: { count: number; total: number; ranged: boolean; inCart: number }) {
+type SavedLineProps = { count: number; total: number; ranged: boolean; inCart: number };
+
+export default function SavedInfoLine(props: SavedLineProps) {
+    return <ShopLine><SavedInfoLineContent {...props} /></ShopLine>;
+}
+
+function SavedInfoLineContent({ count, total, ranged, inCart }: SavedLineProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
 
     useAutoScrollLine(scrollRef);
@@ -25,7 +32,7 @@ export default function SavedInfoLine({ count, total, ranged, inCart }: { count:
     </>;
     const cart = inCart > 0 && <Item icon="solar:cart-check-linear">{inCart} უკვე კალათაშია</Item>;
 
-    return <div className="sticky top-0 z-10 bg-[var(--shop-logo,var(--color-accent))] text-[13px] font-medium text-[var(--shop-on-primary,#fff)]">
+    return <>
         {/* დესკტოპი */}
         <div className="mx-auto hidden h-8 max-w-7xl items-center justify-between px-4 sm:px-6 md:flex">
             <p className="flex items-center gap-3">{stats}</p>
@@ -46,7 +53,7 @@ export default function SavedInfoLine({ count, total, ranged, inCart }: { count:
                 </p>)}
             </div>
         </div>
-    </div>;
+    </>;
 }
 
 export function Item({ icon, children }: { icon: string; children: ReactNode }) {

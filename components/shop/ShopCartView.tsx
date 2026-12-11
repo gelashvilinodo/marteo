@@ -55,7 +55,7 @@ export default function ShopCartView({ lines }: { lines: ShopCartLine[] }) {
             ? current.filter(other => other.key !== row.key)
             : current.map(other => other.key !== row.key ? other : {
                 key: other.key,
-                line: { ...other.line, variantId, color: option.color, hex: option.hex, size: option.size, price: option.price, stock: option.stock, photoUrl: option.photoUrl },
+                line: { ...other.line, variantId, color: option.color, hex: option.hex, size: option.size, price: option.price, oldPrice: option.oldPrice, stock: option.stock, photoUrl: option.photoUrl },
             }));
         void replaceCartVariant(row.line.variantId, variantId, quantity).then(ok => {
             if (!ok) { setRows(before); router.refresh(); }
@@ -84,7 +84,7 @@ export default function ShopCartView({ lines }: { lines: ShopCartLine[] }) {
                 </ul>
 
                 {/* დესკტოპი: შეჯამების ბლოკი. ტელეფონზე მის ნაცვლად ქვედა ზოლია. */}
-                <aside className="hidden rounded-[24px] bg-surface p-5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] md:block lg:sticky lg:top-14">
+                <aside className="hidden rounded-[24px] bg-surface p-5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] md:block lg:sticky lg:top-6">
                     <h2 className="text-lg font-bold">შეჯამება</h2>
                     <dl className="mt-4 space-y-2 text-sm">
                         <div className="flex justify-between"><dt className="text-text-secondary">პროდუქტი</dt><dd>{units} ერთეული</dd></div>

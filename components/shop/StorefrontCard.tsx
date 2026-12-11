@@ -6,8 +6,11 @@ import { Icon } from "@iconify/react";
 import type { StorefrontCard as Card } from "@/lib/marteoshop/storefront";
 import { useShopBag } from "@/components/shop/ShopBag";
 import ShopVariantPicker from "@/components/shop/ShopVariantPicker";
+import CardPhotoStrip from "@/components/shop/CardPhotoStrip";
 
-export const money = (value: string) => `${Number(value).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₾`;
+import { money } from "@/lib/marteoshop/money";
+
+export { money };
 
 const roundButton = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-90 motion-reduce:transition-none sm:h-11 sm:w-11";
 
@@ -26,6 +29,8 @@ export default function StorefrontCard({ product }: { product: Card }) {
     const inCart = product.variants.filter(variant => (cart[variant.id] ?? 0) > 0);
     const href = `/shop/p/${product.id}`;
     const price = product.minPrice === product.maxPrice ? money(product.minPrice) : `${money(product.minPrice)}-დან`;
+    // ფასდაკლება (მარაგის მქონე რომელიმე ვარიანტზე): ფოტოზე ნავი ნიშანი, ქარდს ლაიმისფერი ჩარჩო, ფასი ლაიმისფერ აბრაში.
+    const discount = product.discount;
 
     function act(kind: "cart" | "buy", variantId: string) {
         // კალათაში ერთი ცალი ემატება; ღილაკი და ჰედერის ციფრი მაშინვე იცვლება.
@@ -44,12 +49,10 @@ export default function StorefrontCard({ product }: { product: Card }) {
         else if (product.variants.length > 1) setPicker(kind);
     }
 
-    return <article className="group relative flex h-full min-w-0 flex-col rounded-[20px] bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] ring-1 ring-black/[0.04] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-14px_rgba(15,28,46,0.32)] motion-reduce:transition-none dark:ring-white/[0.06] sm:rounded-[30px] sm:p-2.5">
+    return <article className={`group relative flex h-full min-w-0 flex-col rounded-[20px] bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-14px_rgba(15,28,46,0.32)] motion-reduce:transition-none sm:rounded-[30px] sm:p-2.5 ${discount ? "ring-2 ring-[var(--shop-logo)]" : "ring-1 ring-black/[0.04] dark:ring-white/[0.06]"}`}>
         <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-[15px] bg-white sm:rounded-[24px]">
-            {/* სრული ფოტო: მინიატურა დიდ ქარდზე ბუნდოვანია. lazy — ეკრანამდე ჩამოსვლამდე არ იტვირთება. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {product.photoUrl ? <img src={product.photoUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
-                : <span className="absolute inset-0 flex items-center justify-center bg-background text-text-secondary"><Icon icon="solar:gallery-linear" className="h-10 w-10 opacity-40" /></span>}
+            {/* ფოტოები: ტელეფონზე თითით გადაიფურცლება; ეტაპობრივად იტვირთება (CardPhotoStrip). */}
+            <CardPhotoStrip photos={product.photos} href={href} />
 
             {/* გული (შენახვა): მაშინვე ლაიმისფერი ხდება; ბაზამ თუ ვერ შეინახა, ისევ თეთრდება (ShopBag). */}
             <button type="button" onClick={() => toggleFavorite(product.id)} aria-pressed={favorite}
@@ -59,8 +62,13 @@ export default function StorefrontCard({ product }: { product: Card }) {
                     className={`h-[18px] w-[18px] sm:h-[22px] sm:w-[22px] ${favorite ? "shop-heart-pop text-[var(--shop-logo)]" : ""}`} aria-hidden="true" />
             </button>
 
+            {discount && <p className="pointer-events-none absolute left-0 top-3 z-[3] flex items-center gap-1 rounded-r-full bg-[#0f1c2e] py-1 pl-2.5 pr-3 text-xs font-bold text-[var(--shop-logo)] sm:top-4 sm:text-sm">
+                <Icon icon="solar:tag-price-bold" className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="sr-only">ფასდაკლება </span>-{discount.percent}%{discount.upTo ? "-მდე" : ""}
+            </p>}
+
             {product.colors.length > 1 && <ul aria-label="ფერები"
-                className="pointer-events-none absolute bottom-2.5 left-1/2 flex max-w-[85%] -translate-x-1/2 gap-1.5 overflow-hidden rounded-full bg-[#0f1c2e]/40 px-2 py-1.5 backdrop-blur-md">
+                className="pointer-events-none absolute bottom-2.5 left-1/2 z-[3] flex max-w-[85%] -translate-x-1/2 gap-1.5 overflow-hidden rounded-full bg-[#0f1c2e]/40 px-2 py-1.5 backdrop-blur-md">
                 {product.colors.map(color => <li key={color.name} className="shrink-0">
                     <span title={color.inStock ? color.name : `${color.name} — მარაგში არ არის`}
                         className={`block h-2.5 w-2.5 rounded-full ring-1 ring-white/70 ${color.inStock ? "" : "opacity-35"}`}
@@ -79,11 +87,16 @@ export default function StorefrontCard({ product }: { product: Card }) {
             {product.summary && <p className="mt-1.5 hidden break-words sm:line-clamp-2 text-xs leading-relaxed text-text-secondary/80 sm:text-sm">{product.summary}</p>}
 
             <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-2.5 sm:gap-2 sm:pt-4">
-                <p className="flex h-8 items-center whitespace-nowrap rounded-full text-[13px] font-bold text-[var(--shop-price,var(--color-text-primary))] sm:h-11 sm:bg-black/[0.06] sm:px-4 sm:text-lg sm:dark:bg-white/10">{price}</p>
+                {discount
+                    ? <p className="flex h-8 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--shop-logo)] px-2.5 leading-none text-[var(--shop-on-primary)] sm:h-11 sm:gap-1.5 sm:px-4">
+                        {discount.oldPrice && <s className="text-[11px] font-semibold leading-none opacity-60 sm:text-sm"><span className="sr-only">ძველი ფასი </span>{money(discount.oldPrice)}</s>}
+                        <span className="text-[15px] font-extrabold leading-none sm:text-xl">{price}</span>
+                    </p>
+                    : <p className="flex h-8 items-center whitespace-nowrap rounded-full text-[13px] font-bold text-[var(--shop-price,var(--color-text-primary))] sm:h-11 sm:bg-black/[0.06] sm:px-4 sm:text-lg sm:dark:bg-white/10">{price}</p>}
                 <div className="relative z-10 ml-auto flex gap-1 sm:gap-2">
                     <button type="button" onClick={() => start("cart")} aria-pressed={inCart.length > 0}
                         aria-label={inCart.length ? "კალათიდან ამოშლა" : "კალათაში დამატება"} title={inCart.length ? "კალათიდან ამოშლა" : "კალათაში დამატება"}
-                        className={`${roundButton} bg-[#0f1c2e] hover:bg-[#16263c] dark:bg-white/10 dark:hover:bg-white/15 ${inCart.length ? "text-[var(--shop-logo)] ring-2 ring-[var(--shop-logo)] ring-offset-2 ring-offset-[var(--color-surface)]" : "text-white"}`}>
+                        className={`${roundButton} bg-[#0f1c2e] hover:bg-[#16263c] dark:bg-white/10 dark:hover:bg-white/15 ${inCart.length ? "text-[var(--shop-logo)] border-2 border-[var(--shop-logo)] bg-clip-content p-0.5 sm:p-[3px]" : "text-white"}`}>
                         <Icon key={inCart.length ? "in" : "out"} icon={inCart.length ? "solar:cart-check-bold" : "solar:cart-plus-linear"}
                             className={`h-[18px] w-[18px] sm:h-5 sm:w-5 ${inCart.length ? "shop-heart-pop" : ""}`} aria-hidden="true" />
                     </button>

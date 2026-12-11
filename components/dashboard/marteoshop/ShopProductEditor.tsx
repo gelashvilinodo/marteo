@@ -6,7 +6,7 @@ import ShopStockPicker from "@/components/dashboard/marteoshop/ShopStockPicker";
 import ShopColorPhotos from "@/components/dashboard/marteoshop/ShopColorPhotos";
 import { SHOP_CATEGORIES } from "@/lib/marteoshop/categories";
 import {
-    addColorFromStock, addSizeFromStock, chosenStockIds, isHexColor, outOfStockSizes, publishPayload, validateDraft,
+    addColorFromStock, addSizeFromStock, changeSizePrice, chosenStockIds, isHexColor, outOfStockSizes, publishPayload, validateDraft,
     type DraftColor, type DraftSize, type ShopDraft,
 } from "@/lib/marteoshop/draft";
 
@@ -46,6 +46,9 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
         setDraft(value => ({ ...value, colors: value.colors.map(color => color.key === key ? { ...color, ...patch } : color) }));
     const updateSize = (colorKey: string, sizeKey: string, patch: Partial<DraftSize>) =>
         setDraft(value => ({ ...value, colors: value.colors.map(color => color.key !== colorKey ? color : { ...color, sizes: color.sizes.map(size => size.key === sizeKey ? { ...size, ...patch } : size) }) }));
+    // ფასის ველები ერთმანეთს ავსებს (ფასდაკლებული ფასი ↔ პროცენტი), lib/marteoshop/draft.ts.
+    const updatePrice = (colorKey: string, sizeKey: string, field: "price" | "discountPrice" | "discountPercent", text: string) =>
+        setDraft(value => ({ ...value, colors: value.colors.map(color => color.key !== colorKey ? color : { ...color, sizes: color.sizes.map(size => size.key === sizeKey ? changeSizePrice(size, field, text) : size) }) }));
     const removeColor = (key: string) => { setDraft(value => ({ ...value, colors: value.colors.filter(color => color.key !== key) })); setUploading(key, false); };
     const removeSize = (colorKey: string, sizeKey: string) =>
         setDraft(value => ({ ...value, colors: value.colors.map(color => color.key !== colorKey ? color : { ...color, sizes: color.sizes.filter(size => size.key !== sizeKey) }) }));
@@ -164,6 +167,9 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
                         {color.sizes.map(size => {
                             const sizeError = visible[`${size.key}.size`];
                             const priceError = visible[`${size.key}.price`];
+                            // ფასდაკლების შეცდომა მაშინვე ჩანს, რომ ძველ ფასზე მეტი არ დარჩეს შეუმჩნეველი.
+                            const discountError = errors[`${size.key}.discount`];
+                            const discounted = !discountError && size.discountPrice.trim() !== "" && size.discountPercent !== "";
                             const out = Number(size.stock.goodStock) <= 0;
                             return <li key={size.key} className="rounded-xl bg-background p-3">
                                 <div className="flex flex-wrap items-start gap-3">
@@ -175,10 +181,20 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
                                             <input type="checkbox" checked={size.noSize} onChange={event => updateSize(color.key, size.key, { noSize: event.target.checked })} className="h-4 w-4 accent-[var(--color-accent)]" />ზომა არ აქვს
                                         </label>
                                     </div>
-                                    <div className="w-32">
+                                    <div className="w-28">
                                         <label htmlFor={`${size.key}-price`} className="text-xs font-medium">ფასი, ₾</label>
-                                        <input id={`${size.key}-price`} inputMode="decimal" value={size.price} onChange={event => updateSize(color.key, size.key, { price: event.target.value })}
+                                        <input id={`${size.key}-price`} inputMode="decimal" value={size.price} onChange={event => updatePrice(color.key, size.key, "price", event.target.value)}
                                             aria-invalid={Boolean(priceError)} aria-describedby={`${size.key}-price-error`} className={`mt-1 ${input} bg-surface ${border(priceError)}`} />
+                                    </div>
+                                    <div className="w-36">
+                                        <label htmlFor={`${size.key}-discount`} className="text-xs font-medium">ფასდაკლებული ფასი, ₾</label>
+                                        <input id={`${size.key}-discount`} inputMode="decimal" value={size.discountPrice} placeholder="არ არის" onChange={event => updatePrice(color.key, size.key, "discountPrice", event.target.value)}
+                                            aria-invalid={Boolean(discountError)} aria-describedby={`${size.key}-discount-note`} className={`mt-1 ${input} bg-surface ${border(discountError)}`} />
+                                    </div>
+                                    <div className="w-24">
+                                        <label htmlFor={`${size.key}-percent`} className="text-xs font-medium">ფასდაკლება, %</label>
+                                        <input id={`${size.key}-percent`} inputMode="decimal" value={size.discountPercent} placeholder="—" onChange={event => updatePrice(color.key, size.key, "discountPercent", event.target.value)}
+                                            aria-invalid={Boolean(discountError)} aria-describedby={`${size.key}-discount-note`} className={`mt-1 ${input} bg-surface ${border(discountError)}`} />
                                     </div>
                                     <div className="min-w-40 flex-1">
                                         <p className="text-xs font-medium">მარაგი</p>
@@ -194,6 +210,13 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
                                 </div>
                                 <FieldError id={`${size.key}-size-error`} message={sizeError} />
                                 <FieldError id={`${size.key}-price-error`} message={priceError} />
+                                {discountError ? <FieldError id={`${size.key}-discount-note`} message={discountError} />
+                                    : discounted && <p id={`${size.key}-discount-note`} className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-text-secondary">
+                                        <Icon icon="solar:tag-price-linear" className="h-4 w-4 text-success" aria-hidden="true" />
+                                        ფასდაკლებულია: <s>{size.price.trim().replace(",", ".")} ₾</s>
+                                        <span className="font-semibold text-text-primary">{size.discountPrice.trim().replace(",", ".")} ₾</span>
+                                        <span className="rounded-md bg-success/10 px-1.5 py-0.5 font-semibold text-success">−{size.discountPercent}%</span>
+                                    </p>}
                             </li>;
                         })}
                     </ul>

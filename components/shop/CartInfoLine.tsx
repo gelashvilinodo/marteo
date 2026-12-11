@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Icon } from "@iconify/react";
 import { Item } from "@/components/shop/SavedInfoLine";
 import { useAutoScrollLine } from "@/components/shop/useAutoScrollLine";
+import ShopLine from "@/components/shop/ShopLine";
 
 /** გადახდის საშუალებები ზოლზე: ბრენდის ლოგო თეთრ პატარა ფირფიტაზე, როგორც გადახდის გვერდებზეა მიღებული. */
 const PAYMENT_LOGOS = [
@@ -20,6 +21,10 @@ const PAYMENT_LOGOS = [
  * („← წაშლა · ფერი / ზომა →“), როგორც შენახულებში.
  */
 export default function CartInfoLine() {
+    return <ShopLine><CartInfoLineContent /></ShopLine>;
+}
+
+function CartInfoLineContent() {
     const scrollRef = useRef<HTMLDivElement>(null);
     useAutoScrollLine(scrollRef);
 
@@ -37,7 +42,7 @@ export default function CartInfoLine() {
         </span>)}
     </span>;
 
-    return <div className="sticky top-0 z-10 bg-[var(--shop-logo,var(--color-accent))] text-[13px] font-medium text-[var(--shop-on-primary,#fff)]">
+    return <>
         {/* დესკტოპი */}
         <div className="mx-auto hidden h-8 max-w-6xl items-center justify-between px-4 sm:px-6 md:flex">
             <p className="flex items-center gap-3">{safety}</p>
@@ -60,5 +65,5 @@ export default function CartInfoLine() {
                 </p>)}
             </div>
         </div>
-    </div>;
+    </>;
 }

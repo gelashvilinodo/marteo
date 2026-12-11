@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
+import ShopLine from "@/components/shop/ShopLine";
 
 export type ShopCrumb = { label: string; href?: string };
 
@@ -12,6 +13,10 @@ export type ShopCrumb = { label: string; href?: string };
  * გადაწეული — ჩანს მიმდინარე გვერდი, „მთავარი“ კი მარცხნივ იმალება და თითით გადაისქროლება.
  */
 export default function ShopBreadcrumbLine({ items }: { items: ShopCrumb[] }) {
+    return <ShopLine><BreadcrumbContent items={items} /></ShopLine>;
+}
+
+function BreadcrumbContent({ items }: { items: ShopCrumb[] }) {
     const scrollRef = useRef<HTMLElement>(null);
 
     useLayoutEffect(() => {
@@ -35,23 +40,20 @@ export default function ShopBreadcrumbLine({ items }: { items: ShopCrumb[] }) {
         };
     }, [items]);
 
-    // z-10: ფასის ზოლის (.shop-buy-bar, z-[5]) ზემოთ, რომ გადახვევისას ის ამ ზოლის ქვეშ შევიდეს; ჰედერის (z-30) მენიუს ქვეშ.
-    return <div className="sticky top-0 z-20 bg-[var(--shop-logo,var(--color-accent))] text-[13px] font-medium text-[var(--shop-on-primary,#fff)]">
-        <nav ref={scrollRef} aria-label="გზა" className="mx-auto h-8 max-w-7xl overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <ol className="flex h-full w-max min-w-full items-center gap-1.5 whitespace-nowrap px-4 sm:px-6">
-                {items.map((item, index) => {
-                    const last = index === items.length - 1;
-                    return <li key={`${index}-${item.label}`} className="flex items-center gap-1.5">
-                        {index > 0 && <Icon icon="solar:alt-arrow-right-linear" className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />}
-                        {last || !item.href
-                            ? <span aria-current={last ? "page" : undefined} className={last ? "font-bold" : "opacity-80"}>{item.label}</span>
-                            : <Link href={item.href} className="opacity-80 underline-offset-2 transition hover:underline hover:opacity-100">
-                                {index === 0 && <Icon icon="solar:home-2-linear" className="-mt-0.5 mr-1 inline h-4 w-4" aria-hidden="true" />}
-                                {item.label}
-                            </Link>}
-                    </li>;
-                })}
-            </ol>
-        </nav>
-    </div>;
+    return <nav ref={scrollRef} aria-label="გზა" className="mx-auto h-8 max-w-7xl overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ol className="flex h-full w-max min-w-full items-center gap-1.5 whitespace-nowrap px-4 sm:px-6">
+            {items.map((item, index) => {
+                const last = index === items.length - 1;
+                return <li key={`${index}-${item.label}`} className="flex items-center gap-1.5">
+                    {index > 0 && <Icon icon="solar:alt-arrow-right-linear" className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />}
+                    {last || !item.href
+                        ? <span aria-current={last ? "page" : undefined} className={last ? "font-bold" : "opacity-80"}>{item.label}</span>
+                        : <Link href={item.href} className="opacity-80 underline-offset-2 transition hover:underline hover:opacity-100">
+                            {index === 0 && <Icon icon="solar:home-2-linear" className="-mt-0.5 mr-1 inline h-4 w-4" aria-hidden="true" />}
+                            {item.label}
+                        </Link>}
+                </li>;
+            })}
+        </ol>
+    </nav>;
 }

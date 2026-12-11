@@ -163,12 +163,14 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
 
     return <div className="grid motion-reduce:transition-none" aria-hidden={phase === "gone" || undefined}
         style={{ gridTemplateRows: phase === "gone" ? "0fr" : "1fr", opacity: phase === "gone" ? 0 : 1, transition: `grid-template-rows ${COLLAPSE_MS}ms ease, opacity ${COLLAPSE_MS}ms ease` }}>
-        <div className="min-h-0 overflow-hidden">
+        {/* overflow-y-clip: სიმაღლის დაკეცვისას მხოლოდ ვერტიკალურად ჭრის — ქარდი გვერდულად ეკრანის კიდემდე გადის (როგორც კალათაში);
+            გვერდულ სქროლს ShopScrollArea-ს overflow-x-hidden არ აჩენს. */}
+        <div className="min-h-0 overflow-y-clip">
             <div className="pb-3">
-                <div ref={rowRef} className="relative isolate overflow-hidden rounded-[20px]">
+                <div ref={rowRef} className="relative isolate rounded-[20px]">
                     {/* ფონი გასრიალებისას: მარცხნივ კალათაში (ლაიმი) ან კალათიდან ამოღება (მუქი), მარჯვნივ წაშლა (წითელი). */}
-                    {offset !== 0 && (left
-                        ? <div className={`absolute inset-0 -z-10 flex items-center pl-5 ${takeOut ? "bg-[#0f1c2e] text-[var(--shop-logo)]" : "bg-[var(--shop-logo)] text-[#0f1c2e]"}`}>
+                    {offset !== 0 && <div className="absolute inset-0 -z-10 overflow-hidden rounded-[20px]">{left
+                        ? <div className={`flex h-full items-center pl-5 ${takeOut ? "bg-[#0f1c2e] text-[var(--shop-logo)]" : "bg-[var(--shop-logo)] text-[#0f1c2e]"}`}>
                             <span className="flex flex-col items-center gap-1" style={{ width: w * CART_STOP - 28, opacity: 0.35 + progress * 0.65 }}>
                                 <Icon key={added ? "done" : "cart"} icon={added ? "solar:check-circle-bold" : takeOut ? (armed ? "solar:cart-cross-bold" : "solar:cart-cross-linear") : armed ? "solar:cart-plus-bold" : "solar:cart-plus-linear"}
                                     className={`h-7 w-7 transition-transform duration-150 ${added ? "shop-heart-pop" : ""}`}
@@ -176,16 +178,16 @@ export default function SavedSwipeRow({ product, onGone }: { product: Card; onGo
                                 <span className="text-xs font-bold">{takeOut ? (added ? "ამოღებულია" : "ამოღება") : added ? "დაემატა" : "კალათაში"}</span>
                             </span>
                         </div>
-                        : <div className="absolute inset-0 -z-10 flex items-center justify-end bg-delete pr-6 text-white">
+                        : <div className="flex h-full items-center justify-end bg-delete pr-6 text-white">
                             <span className="flex flex-col items-center gap-1" style={{ opacity: 0.35 + progress * 0.65 }}>
                                 <Icon icon={armed ? "solar:trash-bin-trash-bold" : "solar:trash-bin-trash-linear"} className="h-7 w-7 transition-transform duration-150"
                                     style={{ transform: `scale(${0.75 + progress * 0.35})${armed ? " rotate(-8deg)" : ""}` }} aria-hidden="true" />
                                 <span className="text-xs font-bold">წაშლა</span>
                             </span>
-                        </div>)}
+                        </div>}</div>}
 
                     <article onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
-                        className="relative flex touch-pan-y select-none gap-3 rounded-[20px] bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] ring-1 ring-black/[0.04] dark:ring-white/[0.06]"
+                        className={`relative flex touch-pan-y select-none gap-3 rounded-[20px] bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] ${product.discount ? "ring-2 ring-[var(--shop-logo)]" : "ring-1 ring-black/[0.04] dark:ring-white/[0.06]"}`}
                         style={{ transform: `translate3d(${offset}px,0,0)`, transition: moving }}>
                         <div className="relative aspect-square w-28 shrink-0 overflow-hidden rounded-[15px] bg-white">
                             {/* eslint-disable-next-line @next/next/no-img-element */}

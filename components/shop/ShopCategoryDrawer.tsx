@@ -37,7 +37,7 @@ export default function ShopCategoryDrawer({ open, onClose, basePath, category, 
 
     // ჰედერის ქვემოდან იწყება: ჰედერი არ ბუნდდება და მისი ნავიგაცია მენიუს გახსნისასაც მუშაობს.
     return <div id="shop-category-drawer" inert={!open}
-        className={`fixed inset-x-0 bottom-0 top-[calc(4rem+var(--shop-header-line-w,1px))] z-40 overflow-hidden ${open ? "" : "pointer-events-none"}`}>
+        className={`fixed inset-x-0 bottom-0 top-24 z-40 overflow-hidden ${open ? "" : "pointer-events-none"}`}>
         <div aria-hidden="true" onClick={onClose}
             className={`absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`} />
 

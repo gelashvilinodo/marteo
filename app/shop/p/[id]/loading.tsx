@@ -5,8 +5,6 @@ const block = "rounded-xl bg-border/60";
 export default function ShopProductLoading() {
     // ჰედერი layout-შია და ჩატვირთვისას ადგილზე რჩება; ჩონჩხი მხოლოდ გვერდის შიგთავსია.
     return <div>
-        {/* ლაიმისფერი გზის ზოლის ადგილი (ShopBreadcrumbLine), რომ ჩატვირთვისას გვერდი არ ჩამოიწიოს. */}
-        <div className="h-8 bg-[var(--shop-logo,var(--color-border))]" />
         <main className="mx-auto max-w-7xl animate-pulse px-4 pb-16 pt-5 motion-reduce:animate-none sm:px-6" aria-busy="true">
             <p role="status" className="sr-only">იტვირთება…</p>
             <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">

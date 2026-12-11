@@ -11,6 +11,11 @@ export type DraftSize = {
     size: string;
     noSize: boolean;
     price: string;
+    // ფასდაკლება: ცარიელი = არ არის. ორივე ველი ერთმანეთს ავსებს; discountFrom — რომელი ჩაწერა ბოლოს,
+    // ძველი ფასის შეცვლისას ის რჩება უცვლელი და მეორე ხელახლა ითვლება.
+    discountPrice: string;
+    discountPercent: string;
+    discountFrom: "price" | "percent";
 };
 // ატვირთული ფოტო; სიაში პირველი — მთავარი.
 export type DraftPhoto = { key: string; url: string };
@@ -58,7 +63,7 @@ export const isHexColor = (value: string) => /^#[0-9a-f]{6}$/.test(value);
 export const isStockId = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{10,40}$/.test(value);
 
 function sizeFromStock(stock: ShopStockItem): DraftSize {
-    return { key: nextKey(), stock, size: stock.size, noSize: stock.size.trim() === "", price: stock.salePrice ?? "" };
+    return { key: nextKey(), stock, size: stock.size, noSize: stock.size.trim() === "", price: stock.salePrice ?? "", discountPrice: "", discountPercent: "", discountFrom: "price" };
 }
 
 export function colorFromStock(stock: ShopStockItem): DraftColor {
@@ -98,7 +103,8 @@ export function draftFromSaved(saved: SavedShopProduct): ShopDraft {
             name: color.name,
             hex: color.hex,
             photos: color.photos.map(url => ({ key: nextKey(), url })),
-            sizes: color.sizes.map(size => ({ key: nextKey(), stock: size.stock, size: size.size ?? "", noSize: size.size === null, price: size.price })),
+            sizes: color.sizes.map(size => ({ key: nextKey(), stock: size.stock, size: size.size ?? "", noSize: size.size === null, price: size.price,
+                discountPrice: size.discountPrice ?? "", discountPercent: size.discountPrice ? percentOff(size.price, size.discountPrice) : "", discountFrom: "price" as const })),
         })),
     };
 }
@@ -128,12 +134,52 @@ export function publishPayload(draft: ShopDraft) {
             name: color.name.trim(),
             hex: color.hex,
             photos: color.photos.map(photo => photo.url),
-            sizes: color.sizes.map(size => ({ stockId: size.stock.id, size: size.noSize ? null : size.size.trim(), price: size.price.trim().replace(",", ".") })),
+            sizes: color.sizes.map(size => ({ stockId: size.stock.id, size: size.noSize ? null : size.size.trim(), price: size.price.trim().replace(",", "."),
+                discountPrice: size.discountPrice.trim() ? size.discountPrice.trim().replace(",", ".") : null })),
         })),
     };
 }
 
 export const outOfStockSizes = (draft: ShopDraft) => draft.colors.flatMap(color => color.sizes.filter(size => Number(size.stock.goodStock) <= 0));
+
+const amount = (value: string) => /^\d+([.,]\d{1,2})?$/.test(value.trim()) ? Number(value.trim().replace(",", ".")) : NaN;
+const percentAmount = (value: string) => /^\d{1,2}([.,]\d{1,2})?$/.test(value.trim()) ? Number(value.trim().replace(",", ".")) : NaN;
+// 45.50 → „45.5“, 36.00 → „36“: ველში ზედმეტი ნულები არ ჩანს.
+const short = (value: number) => String(Number(value.toFixed(2)));
+
+/** რამდენპროცენტიანია ფასდაკლება: ძველი ფასიდან და ახალი ფასიდან, მეათედამდე დამრგვალებული. */
+export function percentOff(price: string, discountPrice: string) {
+    const full = amount(price);
+    const sale = amount(discountPrice);
+    if (!(full > 0) || !(sale > 0) || sale >= full) return "";
+    return String(Math.round((1 - sale / full) * 1000) / 10);
+}
+
+/** ფასდაკლებული ფასი პროცენტიდან, თეთრამდე დამრგვალებული. */
+export function priceAfterPercent(price: string, percent: string) {
+    const full = amount(price);
+    const off = percentAmount(percent);
+    if (!(full > 0) || !(off > 0) || off >= 100) return "";
+    const sale = Math.round(full * (100 - off)) / 100;
+    return sale > 0 && sale < full ? short(sale) : "";
+}
+
+/**
+ * ფასის, ფასდაკლებული ფასის ან პროცენტის ცვლილება: მეორე ველი თავისით ივსება.
+ * ფასდაკლებული ფასი ან პროცენტი წაშალა → ორივე ცარიელდება (ფასდაკლება აღარ არის).
+ */
+export function changeSizePrice(size: DraftSize, field: "price" | "discountPrice" | "discountPercent", value: string): DraftSize {
+    if (field === "price") {
+        if (!size.discountPrice.trim() && !size.discountPercent.trim()) return { ...size, price: value };
+        return size.discountFrom === "percent"
+            ? { ...size, price: value, discountPrice: priceAfterPercent(value, size.discountPercent) }
+            : { ...size, price: value, discountPercent: percentOff(value, size.discountPrice) };
+    }
+    if (!value.trim()) return { ...size, discountPrice: "", discountPercent: "", discountFrom: "price" };
+    return field === "discountPrice"
+        ? { ...size, discountPrice: value, discountPercent: percentOff(size.price, value), discountFrom: "price" }
+        : { ...size, discountPercent: value, discountPrice: priceAfterPercent(size.price, value), discountFrom: "percent" };
+}
 
 function validPrice(value: string) {
     if (!/^\d+([.,]\d{1,2})?$/.test(value.trim())) return false;
@@ -161,6 +207,12 @@ export function validateDraft(draft: ShopDraft) {
             else if (seen.has(label)) errors[`${size.key}.size`] = "ეს ზომა ამ ფერში უკვე არის.";
             seen.add(label);
             if (!validPrice(size.price)) errors[`${size.key}.price`] = "მიუთითეთ ფასი, მაგ. 45 ან 45.50.";
+            else if (size.discountFrom === "percent" && size.discountPercent.trim() && !priceAfterPercent(size.price, size.discountPercent)) {
+                errors[`${size.key}.discount`] = "პროცენტი უნდა იყოს 0-დან 100-მდე, მაგ. 20 ან 12.5.";
+            } else if (size.discountPrice.trim()) {
+                if (!validPrice(size.discountPrice)) errors[`${size.key}.discount`] = "ფასდაკლებული ფასი მიუთითეთ ასე: 36 ან 36.50.";
+                else if (amount(size.discountPrice) >= amount(size.price)) errors[`${size.key}.discount`] = "ფასდაკლებული ფასი ძველ ფასზე ნაკლები უნდა იყოს.";
+            }
         }
     }
     const names = draft.colors.map(color => color.name.trim().toLowerCase()).filter(Boolean);

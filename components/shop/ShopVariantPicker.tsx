@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import type { StorefrontCard } from "@/lib/marteoshop/storefront";
 import AnimatedPrice from "@/components/shop/AnimatedPrice";
+import { money } from "@/lib/marteoshop/money";
 
 
 /**
@@ -45,7 +46,10 @@ export default function ShopVariantPicker({ product, mode, onClose, onPick }: {
                 <Icon icon="solar:close-circle-linear" className="h-6 w-6" aria-hidden="true" />
             </button>
             <h2 id={`pick-${product.id}`} className="pr-10 text-lg font-bold leading-snug">{product.name}</h2>
-            <p className="mt-1 text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]"><AnimatedPrice value={Number(variant.price)} /></p>
+            <p className="mt-1 flex items-baseline gap-2 text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]">
+                <AnimatedPrice value={Number(variant.price)} />
+                {variant.oldPrice && <s className="text-sm font-medium text-text-secondary">{money(variant.oldPrice)}</s>}
+            </p>
 
             {colors.length > 1 && <fieldset className="mt-5">
                 <legend className="text-sm font-semibold">ფერი: <span className="font-normal text-text-secondary">{color}</span></legend>

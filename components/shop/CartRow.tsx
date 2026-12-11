@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon } from "@iconify/react";
 import type { ShopCartLine } from "@/lib/marteoshop/bag";
 import AnimatedPrice from "@/components/shop/AnimatedPrice";
+import { money } from "@/lib/marteoshop/money";
 import CartVariantDialog, { hasOtherVariants } from "@/components/shop/CartVariantDialog";
 
 /** მარჯვნივ: ქარდი სიგანის ამ ნაწილზე ჩერდება და ფერის / ზომის მოქმედებას აჩვენებს. */
@@ -197,7 +198,7 @@ export default function CartRow({ line, quantity, onRemove, onGone, onQuantity, 
                     </div>}
 
                     <article onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}
-                        className="relative flex touch-pan-y gap-3 rounded-[24px] bg-surface p-2.5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] ring-1 ring-black/[0.04] transition-shadow hover:shadow-[0_14px_32px_-16px_rgba(15,28,46,0.35)] dark:ring-white/[0.06] max-md:select-none sm:gap-4 sm:p-3"
+                        className={`relative flex touch-pan-y gap-3 rounded-[24px] bg-surface p-2.5 shadow-[0_10px_28px_-16px_rgba(15,28,46,0.25)] transition-shadow hover:shadow-[0_14px_32px_-16px_rgba(15,28,46,0.35)] max-md:select-none sm:gap-4 sm:p-3 ${line.oldPrice ? "ring-2 ring-[var(--shop-logo)]" : "ring-1 ring-black/[0.04] dark:ring-white/[0.06]"}`}
                         style={{ transform: `translate3d(${offset}px,0,0)`, opacity: leaving ? 0 : 1, transition: moving }}>
                         <div className={`relative aspect-square w-24 shrink-0 self-start overflow-hidden rounded-[18px] bg-white sm:w-32 ${available ? "" : "opacity-50"}`}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -235,7 +236,11 @@ export default function CartRow({ line, quantity, onRemove, onGone, onQuantity, 
                                     <button type="button" aria-label="რაოდენობის გაზრდა" disabled={shownQuantity >= stock}
                                         onClick={() => onQuantity(count + 1)} className={stepButton}>+</button>
                                 </div> : <span />}
-                                <p className="text-lg font-bold text-[var(--shop-price,var(--color-text-primary))]">{available ? <AnimatedPrice value={total} origin="right" /> : "—"}</p>
+                                {/* ფასდაკლებისას ძველი ჯამი გადახაზულია, ახალი ჯამის წინ. */}
+                                <p className="flex items-baseline gap-2 text-lg font-bold text-[var(--shop-price,var(--color-text-primary))]">
+                                    {available && line.oldPrice && <s className="text-sm font-medium text-text-secondary">{money(String(Number(line.oldPrice) * count))}</s>}
+                                    {available ? <AnimatedPrice value={total} origin="right" /> : "—"}
+                                </p>
                             </div>
                         </div>
 

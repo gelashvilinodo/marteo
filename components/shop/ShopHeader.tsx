@@ -26,20 +26,21 @@ export default function ShopHeader() {
     const shopPage = segments.length === 2 && segments[1] !== "p";
     const rawCategory = params.get("category") ?? "";
     return <ShopHeaderView key={`${pathname}?${params}`}
-        action={shopPage ? pathname : "/shop"}
+        menuBase={shopPage ? pathname : "/shop"}
         q={(params.get("q") ?? "").slice(0, 150)}
         category={segments.length <= 2 && segments[1] !== "p" && CATEGORY_KEYS.has(rawCategory) ? rawCategory : ""}
-        view={segments.length === 1 ? parseShopView(params.get("view")) : ""}
-        placeholder={shopPage ? "მოძებნეთ ამ მაღაზიაში" : undefined} />;
+        view={segments.length === 1 ? parseShopView(params.get("view")) : ""} />;
 }
 
 /**
  * marteoShop-ის ზედა ზოლი: ბურგერი (კატეგორიები) → ლოგო → ზოგადი ნავიგაცია → ძებნის ღილაკი.
- * ძებნის ველი ღილაკზე დაჭერით ჰედერის ქვემოთ ჩამოდის, დაბლარული ფონით. მაღაზიის გვერდზე ძებნა და კატეგორიები
- * მხოლოდ ამ მაღაზიაში მოქმედებს (action).
+ * ძებნის ველი ღილაკზე დაჭერით ჰედერის ქვემოთ ჩამოდის, დაბლარული ფონით. ძებნა მთელ მაღაზიაშია; მაღაზიის გვერდზე კატეგორიები
+ * მხოლოდ ამ მაღაზიაში მოქმედებს (menuBase).
  */
-export function ShopHeaderView({ action = "/shop", q = "", category = "", view = "", placeholder = "მოძებნეთ პროდუქტი ან მაღაზია" }: {
-    action?: string; q?: string; category?: string; view?: string; placeholder?: string;
+// ძებნა ყოველთვის მთელ marteoShop-ში ხდება (მაღაზიის, კატეგორიის, ფასდაკლებების გვერდიდანაც) — მხოლოდ q.
+// menuBase — კატეგორიების მენიუ მაღაზიის გვერდზე ამ მაღაზიაში რჩება.
+export function ShopHeaderView({ menuBase = "/shop", q = "", category = "", view = "" }: {
+    menuBase?: string; q?: string; category?: string; view?: string;
 }) {
     const [searchOpen, setSearchOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -65,7 +66,7 @@ export function ShopHeaderView({ action = "/shop", q = "", category = "", view =
         };
     }, [searchOpen, menuOpen]);
 
-    return <header className="relative z-30 shrink-0 border-b border-[var(--shop-header-line,var(--color-border))] [border-bottom-width:var(--shop-header-line-w,1px)] bg-[var(--shop-header-bg,var(--color-surface))] text-[var(--shop-header-fg,var(--color-text-primary))]">
+    return <header className="relative z-30 shrink-0 bg-[var(--shop-header-bg,var(--color-surface))] text-[var(--shop-header-fg,var(--color-text-primary))]">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-1 px-2 sm:gap-2 sm:px-4">
             <button type="button" onClick={() => { setSearchOpen(false); setMenuOpen(open => !open); }} aria-label={menuOpen ? "კატეგორიების დახურვა" : "კატეგორიები"} aria-expanded={menuOpen}
                 aria-controls="shop-category-drawer"
@@ -108,12 +109,11 @@ export function ShopHeaderView({ action = "/shop", q = "", category = "", view =
             <div aria-hidden="true" onClick={() => setSearchOpen(false)}
                 className={`absolute inset-x-0 top-0 h-dvh bg-black/30 backdrop-blur-md transition-opacity duration-300 motion-reduce:transition-none ${searchOpen ? "opacity-100" : "opacity-0"}`} />
             <div className={`relative border-b border-border bg-surface/90 text-text-primary shadow-lg backdrop-blur-xl transition duration-300 ease-out motion-reduce:transition-none ${searchOpen ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"}`}>
-                <form action={action} role="search" className="mx-auto flex max-w-3xl gap-2 px-4 py-5 sm:px-6">
-                    {category && <input type="hidden" name="category" value={category} />}
+                <form action="/shop" role="search" className="mx-auto flex max-w-3xl gap-2 px-4 py-5 sm:px-6">
                     <label htmlFor="shop-search" className="sr-only">პროდუქტის ან მაღაზიის ძებნა</label>
                     <div className="relative min-w-0 flex-1">
                         <Icon icon="solar:magnifer-linear" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-text-secondary" aria-hidden="true" />
-                        <input ref={inputRef} id="shop-search" type="search" name="q" defaultValue={q} placeholder={placeholder} enterKeyHint="search"
+                        <input ref={inputRef} id="shop-search" type="search" name="q" defaultValue={q} placeholder="მოძებნეთ პროდუქტი ან მაღაზია" enterKeyHint="search"
                             className="h-13 w-full rounded-xl border border-border bg-background pl-12 pr-3 text-[16px] outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/40" />
                     </div>
                     <button type="submit" className="h-13 shrink-0 rounded-xl bg-primary px-5 font-semibold text-[var(--shop-on-primary,#fff)] transition hover:bg-primary-hover">ძებნა</button>
@@ -121,7 +121,7 @@ export function ShopHeaderView({ action = "/shop", q = "", category = "", view =
             </div>
         </div>
 
-        <ShopCategoryDrawer open={menuOpen} onClose={() => setMenuOpen(false)} basePath={action} category={category} view={view} />
+        <ShopCategoryDrawer open={menuOpen} onClose={() => setMenuOpen(false)} basePath={menuBase} category={category} view={view} />
     </header>;
 }
 
