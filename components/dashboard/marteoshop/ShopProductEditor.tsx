@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import ShopStockPicker from "@/components/dashboard/marteoshop/ShopStockPicker";
 import ShopColorPhotos from "@/components/dashboard/marteoshop/ShopColorPhotos";
+import { useOrderLeaveGuard } from "@/components/dashboard/orders/useOrderLeaveGuard";
 import { SHOP_CATEGORIES } from "@/lib/marteoshop/categories";
 import {
     addColorFromStock, addSizeFromStock, changeSizePrice, chosenStockIds, isHexColor, outOfStockSizes, publishPayload, validateDraft,
@@ -37,7 +38,27 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
         return next;
     }), []);
     const uploading = uploads.size > 0;
-    useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
+    // ახალი შეკვეთის ფანჯარასავით: ჰედერის ქვემოთ (ტელეფონზეც ჩანს), კომპიუტერზე საიდბარის გვერდით, მთელ დარჩენილ ეკრანზე.
+    // არამოდალური show(), რომ ჰედერი ზემოთ დარჩეს; უკანა გვერდი არ სქროლავს.
+    useEffect(() => {
+        const element = dialog.current;
+        const previous = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        if (!element?.open) element?.show();
+        return () => { element?.close(); document.body.style.overflow = previous; };
+    }, []);
+
+    // გაფრთხილება: ახალი (ჯერ გამოუქვეყნებელი) პროდუქტი ან შეუნახავი ცვლილება — განახლება, სხვა გვერდზე გადასვლა,
+    // „უკან“ და დახურვა დასტურს ითხოვს (იგივე დამცავი, რაც ახალ შეკვეთას აქვს).
+    const dirty = !editing || JSON.stringify(draft) !== JSON.stringify(initial);
+    const canLeave = useCallback(() => {
+        if (saving) { window.alert("მიმდინარეობს შენახვა. დაელოდეთ დასრულებას."); return false; }
+        if (uploading) return window.confirm("ფოტოები ჯერ იტვირთება. OK-ზე დაჭერით ატვირთვა შეწყდება და ცვლილებები დაიკარგება.");
+        if (!dirty) return true;
+        return window.confirm(editing ? "ცვლილებები შენახული არ არის. OK-ზე დაჭერით დაკარგავთ შეყვანილ მონაცემებს." : "პროდუქტი ჯერ გამოქვეყნებული არ არის. OK-ზე დაჭერით დაკარგავთ შეყვანილ მონაცემებს.");
+    }, [saving, uploading, dirty, editing]);
+    useOrderLeaveGuard({ open: true, dirty: dirty || uploading, canLeave, leave: close });
+    const requestClose = () => { if (canLeave()) close(); };
 
     const errors = validateDraft(draft);
     const visible = showErrors ? errors : {};
@@ -82,19 +103,27 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
     const empty = outOfStockSizes(draft);
     const multiColor = draft.colors.length > 1;
 
-    return <dialog ref={dialog} onCancel={event => { event.preventDefault(); if (!picker && !saving) close(); }} aria-labelledby="shop-editor-title"
-        className="fixed inset-0 m-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-black/30 backdrop:backdrop-blur-sm sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%_-_2rem)] sm:rounded-2xl sm:border sm:border-border">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border p-4">
+    return <dialog ref={dialog} onCancel={event => { event.preventDefault(); if (!picker) requestClose(); }} aria-labelledby="shop-editor-title"
+        onKeyDown={event => { if (event.key === "Escape" && !picker) { event.preventDefault(); requestClose(); } }}
+        className="shop-editor-dialog fixed bottom-0 left-0 right-0 top-16 z-[35] m-0 h-[calc(100dvh-4rem)] max-h-none w-auto max-w-none overflow-hidden border-0 bg-background p-0 text-text-primary lg:left-[280px]">
+        <style>{`
+            .shop-editor-dialog[open] { display:flex; flex-direction:column; animation:shopEditorEnter .3s cubic-bezier(.2,.8,.2,1); }
+            @keyframes shopEditorEnter { from { transform:translateY(100%); opacity:.8; } to { transform:translateY(0); opacity:1; } }
+            @media (prefers-reduced-motion:reduce) { .shop-editor-dialog[open] { animation:none; } }
+        `}</style>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-3 py-3 sm:px-5">
             <h2 id="shop-editor-title" className="flex items-center gap-2 text-lg font-semibold"><Icon icon="solar:shop-2-bold-duotone" className="h-6 w-6 text-accent" aria-hidden="true" />{editing ? "პროდუქტის რედაქტირება" : "პროდუქტი მაღაზიისთვის"}</h2>
-            <button type="button" onClick={close} aria-label="დახურვა" className="flex h-10 w-10 items-center justify-center rounded-xl border border-border"><Icon icon="solar:close-circle-linear" className="h-6 w-6" /></button>
+            <button type="button" onClick={requestClose} aria-label="დახურვა" className="flex h-10 w-10 items-center justify-center rounded-xl border border-border"><Icon icon="solar:close-circle-linear" className="h-6 w-6" /></button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-            <p className="rounded-xl bg-accent/8 px-3 py-2 text-sm text-text-secondary">ცვლილებები მხოლოდ მაღაზიაში გამოჩნდება, მარაგის პროდუქტი არ იცვლება. რაოდენობა ყოველთვის მარაგიდან მოდის.</p>
+        {/* კომპიუტერზე ორი სვეტი: მარცხნივ ძირითადი ინფორმაცია (ადგილზე რჩება), მარჯვნივ ფერები, ფოტოები და ზომები. */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
+            <p className="mb-3 rounded-xl bg-accent/8 px-3 py-2 text-sm text-text-secondary sm:mb-4">ცვლილებები მხოლოდ მაღაზიაში გამოჩნდება, მარაგის პროდუქტი არ იცვლება. რაოდენობა ყოველთვის მარაგიდან მოდის.</p>
+            <div className="grid min-w-0 grid-cols-1 items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 
-            <section aria-labelledby="shop-main-title" className="grid gap-4 sm:grid-cols-2">
-                <h3 id="shop-main-title" className="sr-only">ძირითადი ინფორმაცია</h3>
-                <div className="sm:col-span-2">
+            <section aria-labelledby="shop-main-title" className="grid min-w-0 gap-4 rounded-2xl border border-border bg-surface p-3 sm:grid-cols-2 sm:p-4 lg:sticky lg:top-0 lg:grid-cols-1 2xl:grid-cols-2">
+                <h3 id="shop-main-title" className="flex items-center gap-2 text-sm font-semibold sm:col-span-2 lg:col-span-1 2xl:col-span-2"><Icon icon="solar:document-text-linear" className="h-5 w-5 text-accent" aria-hidden="true" />ძირითადი ინფორმაცია</h3>
+                <div className="sm:col-span-2 lg:col-span-1 2xl:col-span-2">
                     <label htmlFor="shop-name" className="text-sm font-medium">სახელი</label>
                     <input id="shop-name" value={draft.name} maxLength={200} onChange={event => update({ name: event.target.value })}
                         aria-invalid={Boolean(visible.name)} aria-describedby="shop-name-error" className={`mt-1.5 ${input} ${border(visible.name)}`} />
@@ -121,21 +150,21 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
                     </label>
                     <FieldError id="shop-brand-error" message={visible.brand} />
                 </div>
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-2 lg:col-span-1 2xl:col-span-2">
                     <label htmlFor="shop-description" className="text-sm font-medium">აღწერა</label>
-                    <textarea id="shop-description" value={draft.description} maxLength={5000} rows={5} onChange={event => update({ description: event.target.value })}
+                    <textarea id="shop-description" value={draft.description} maxLength={5000} rows={8} onChange={event => update({ description: event.target.value })}
                         aria-invalid={Boolean(visible.description)} aria-describedby="shop-description-error"
                         className={`mt-1.5 w-full min-w-0 rounded-xl border bg-background px-3 py-2.5 text-[16px] outline-none focus:border-accent lg:text-sm ${border(visible.description)}`} />
                     <FieldError id="shop-description-error" message={visible.description} />
                 </div>
             </section>
 
-            <section aria-labelledby="shop-colors-title" className="space-y-4">
+            <section aria-labelledby="shop-colors-title" className="min-w-0 space-y-3 sm:space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 id="shop-colors-title" className="font-semibold">ფერები და ზომები</h3>
+                    <h3 id="shop-colors-title" className="flex items-center gap-2 text-sm font-semibold"><Icon icon="solar:pallete-2-linear" className="h-5 w-5 text-accent" aria-hidden="true" />ფერები და ზომები</h3>
                     {visible.colors && <p role="alert" className="text-xs text-danger">{visible.colors}</p>}
                 </div>
-                {draft.colors.map((color, index) => <article key={color.key} aria-label={`ფერი ${index + 1}`} className="rounded-2xl border border-border p-4">
+                {draft.colors.map((color, index) => <article key={color.key} aria-label={`ფერი ${index + 1}`} className="min-w-0 rounded-2xl border border-border bg-surface p-3 sm:p-4">
                     <div className="flex flex-wrap items-end gap-3">
                         <div>
                             <label htmlFor={`${color.key}-hex`} className="text-sm font-medium">ფერი</label>
@@ -228,9 +257,10 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
                     <Icon icon="solar:pallete-2-linear" className="h-5 w-5" aria-hidden="true" />ამ პროდუქტის სხვა ფერი
                 </button>
             </section>
+            </div>
         </div>
 
-        <div className="shrink-0 space-y-3 border-t border-border p-4">
+        <div className="shrink-0 space-y-3 border-t border-border bg-surface px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:px-5">
             {confirmEmpty && <div role="alert" className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
                 <p className="font-medium">{empty.length === chosenStockIds(draft).length ? "ეს პროდუქტი მარაგში არ არის." : "ზოგი ვარიანტი მარაგში არ არის."}</p>
                 <p className="mt-1 text-text-secondary">{empty.length === chosenStockIds(draft).length
@@ -241,7 +271,7 @@ export default function ShopProductEditor({ initial, allowMaterials, close, onPu
             {saveError && <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{saveError}</p>}
             {showErrors && Object.keys(errors).length > 0 && <p role="alert" className="text-sm text-danger">შეავსეთ წითლად მონიშნული ველები.</p>}
             <div className="flex flex-wrap justify-end gap-2">
-                <button type="button" onClick={close} disabled={saving} className="h-11 rounded-xl border border-border px-4 text-sm font-medium disabled:opacity-50">გაუქმება</button>
+                <button type="button" onClick={requestClose} disabled={saving} className="h-11 rounded-xl border border-border px-4 text-sm font-medium disabled:opacity-50">გაუქმება</button>
                 <button type="button" onClick={() => void publish()} disabled={uploading || saving} className="inline-flex h-11 items-center gap-2 rounded-xl bg-success px-5 text-sm font-semibold text-white disabled:opacity-50">
                     <Icon icon={uploading || saving ? "solar:refresh-linear" : "solar:upload-linear"} className={`h-5 w-5 ${uploading || saving ? "animate-spin" : ""}`} aria-hidden="true" />{saving ? (editing ? "ინახება…" : "ქვეყნდება…") : uploading ? "ფოტოები იტვირთება…" : editing ? "ცვლილებების შენახვა" : "გამოქვეყნება"}
                 </button>

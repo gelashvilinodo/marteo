@@ -78,7 +78,7 @@ export default async function StorefrontBrowser({ basePath, searchParams, busine
                     <p className="text-sm text-text-secondary">{data.total} პროდუქტი{q ? ` · „${q}“` : ""}</p>
                 </div>
                 {data.items.length
-                    ? <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                    ? <div className="-mx-4 grid grid-cols-2 gap-1.5 sm:mx-0 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
                         {data.items.map(product => <StorefrontCard key={product.id} product={product} />)}
                     </div>
                     : <div className="rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
-type Options = { open: boolean; dirty: boolean; canLeave: () => boolean; leave: () => void };
-export function useOrderLeaveGuard({ open, dirty, canLeave, leave }: Options) {
+// history: false — გვერდის ფორმისთვის (არა ფანჯრისთვის): „უკან“ ფანჯარას არ ხურავს, მხოლოდ განახლება და ბმულები მოწმდება.
+type Options = { open: boolean; dirty: boolean; canLeave: () => boolean; leave: () => void; history?: boolean };
+export function useOrderLeaveGuard({ open, dirty, canLeave, leave, history = true }: Options) {
     const actions = useRef({ canLeave, leave });
     useEffect(() => { actions.current = { canLeave, leave }; }, [canLeave, leave]);
     useEffect(() => {
@@ -67,7 +68,7 @@ export function useOrderLeaveGuard({ open, dirty, canLeave, leave }: Options) {
         };
     }, [open]);
     useEffect(() => {
-        if (!open) return;
+        if (!open || !history) return;
         // Back პირველად დახურავს ფანჯარას; Next-ის ისტორიის მონაცემებს ვინარჩუნებთ.
         const url = window.location.href;
         const state = window.history.state;
@@ -94,5 +95,5 @@ export function useOrderLeaveGuard({ open, dirty, canLeave, leave }: Options) {
                 window.history.replaceState(state, "", url);
             }
         };
-    }, [open]);
+    }, [open, history]);
 }

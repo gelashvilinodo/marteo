@@ -5,6 +5,8 @@ import { loadShopPage } from "@/lib/marteoshop/shop-page";
 import ShopCoverBanner from "@/components/shop/ShopCoverBanner";
 import ShopPageInfoLine from "@/components/shop/ShopPageInfoLine";
 import ShopCategoryChips from "@/components/shop/ShopCategoryChips";
+import { ShopInfoSection, ShopLocationBadge, ShopSocialButtons } from "@/components/shop/ShopInfo";
+import { hasShopInfo } from "@/lib/marteoshop/shop-info";
 
 /**
  * მაღაზიის გვერდის მუდმივი ნაწილი (app/shop/[slug]/layout.tsx): ლაიმისფერი ზოლის შიგთავსი, ქავერი ლოგოთი და სახელით,
@@ -13,18 +15,23 @@ import ShopCategoryChips from "@/components/shop/ShopCategoryChips";
 export default async function ShopShell({ slug }: { slug: string }) {
     const loaded = await loadShopPage(slug);
     if (!loaded) notFound();
-    const { shop, overview } = loaded;
+    const { shop, overview, info } = loaded;
     const home = `/shop/${shop.slug}`;
     // მხოლოდ ამ მაღაზიის კატეგორიები; რიცხვები ძებნისგან დამოუკიდებელია.
     const groups = SHOP_CATEGORIES.filter(item => overview.groups[item.key])
         .map(item => ({ key: item.key, label: item.label, count: overview.groups[item.key] }));
+
+    // ლოკაცია და სოციალური ქსელები ქავერის ზედა კუთხეებშია; ქავერის გარეშე — სახელის ქვეშ.
+    const location = info.city ? <ShopLocationBadge city={info.city} /> : null;
+    const socials = info.socials.length ? <ShopSocialButtons socials={info.socials} /> : null;
 
     return <>
         <ShopPageInfoLine categories={groups.length} products={overview.products} discounts={overview.discounts} joinedYear={overview.joinedYear} />
         {shop.coverUrl
             // ქავერი მთელი სიგანით, ლაიმისფერ ზოლს ეკვრის; ლოგო და სახელი მასზე ზის და მაღაზიის მთავარ გვერდზე აბრუნებს.
             ? <section aria-labelledby="shop-hero">
-                <ShopCoverBanner name={shop.name} logoUrl={shop.logoUrl} coverUrl={shop.coverUrl} subtitle="მაღაზია" headingId="shop-hero" bleed href={home} />
+                <ShopCoverBanner name={shop.name} logoUrl={shop.logoUrl} coverUrl={shop.coverUrl} subtitle="მაღაზია" headingId="shop-hero" bleed href={home}
+                    topLeft={location} topRight={socials} />
             </section>
             : <section aria-labelledby="shop-hero" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
                 <Link href={home} className="inline-flex max-w-full items-center gap-4 rounded-2xl">
@@ -38,9 +45,17 @@ export default async function ShopShell({ slug }: { slug: string }) {
                         <p className="mt-1 text-text-secondary">მაღაზია</p>
                     </div>
                 </Link>
+                {(location || socials) && <div className="mt-4 flex flex-wrap items-center gap-2">{location}{socials}</div>}
             </section>}
         <ShopCategoryChips basePath={home} groups={groups} still={groups.length <= 5} />
     </>;
+}
+
+/** მაღაზიის გვერდის ბოლო (layout-ში, პროდუქტების შემდეგ): „მაღაზიის შესახებ“. ცარიელ პროფილზე არაფერი ჩანს. */
+export async function ShopShellInfo({ slug }: { slug: string }) {
+    const loaded = await loadShopPage(slug);
+    if (!loaded || !hasShopInfo(loaded.info)) return null;
+    return <ShopInfoSection name={loaded.shop.name} info={loaded.info} />;
 }
 
 const block = "bg-border/60";

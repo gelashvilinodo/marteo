@@ -12,7 +12,7 @@ const REARM_MS = 220;    // ამდენ ხანს ბორბალი �
  * გადაიწევა და მაშინვე ბრუნდება, მომხმარებელი ბორბალს აგრძელებს თუ არა. ჰედერი ამ ზოლის გარეთაა და არ ინძრევა.
  * ტელეფონზე (თითით სქროლი) ოპერაციული სისტემის საკუთარი მოძრაობა რჩება: iPhone-ზე ზამბარა, Android-ზე „გაჭიმვა“.
  */
-export default function ShopScrollArea({ children }: { children: ReactNode }) {
+export default function ShopScrollArea({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
     const scrollRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
 
@@ -57,6 +57,10 @@ export default function ShopScrollArea({ children }: { children: ReactNode }) {
     // overflow-x-hidden: overflow-y-auto მარტო ჰორიზონტალურ სქროლსაც რთავს — კალათის ქარდი მარჯვნივ რომ გადის,
     // გვერდი გვერდულად აღარ უნდა სქროლავდეს (გასრიალების ანიმაციაც ამით ფუჭდებოდა).
     return <div id="shop-scroll" ref={scrollRef} className="shop-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <div ref={contentRef}>{children}</div>
+        {/* მოკლე გვერდზეც ფუტერი ეკრანის ბოლოში დგას: შიგთავსი სულ მცირე სქროლის ზოლის სიმაღლისაა. */}
+        <div ref={contentRef} className="flex min-h-full flex-col">
+            <div className="flex-1">{children}</div>
+            {footer}
+        </div>
     </div>;
 }

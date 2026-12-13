@@ -6,7 +6,7 @@ import { hasBusinessFeature } from "@/lib/business/business-mode";
 import { createPgReader } from "@/lib/database/pg-reader";
 import { canSeeMarteoShop } from "@/lib/marteoshop/access";
 import { getShopProductList } from "@/lib/marteoshop/list";
-import { ensureShopSlug, shopPageUrl } from "@/lib/marteoshop/shop-slug";
+import { ensureShopSlug } from "@/lib/marteoshop/shop-slug";
 import { createPrismaClient } from "@/lib/prisma";
 import MarteoShopView from "@/components/dashboard/marteoshop/MarteoShopView";
 
@@ -31,13 +31,9 @@ export default async function MarteoShopDashboardPage({ searchParams }: { search
 
     const reader = createPgReader();
     const list = await getShopProductList(reader, membership.businessId, q, page).finally(() => reader.$disconnect());
-    // მაღაზიის მისამართი პირველად აქ იქმნება (ბიზნესის სახელიდან) და შემდეგ აღარ იცვლება.
+    // მაღაზიის მისამართი პირველად იქმნება (ბიზნესის სახელიდან) და შემდეგ აღარ იცვლება; ბმული „მაღაზიის პროფილზე“ ჩანს.
     const prisma = createPrismaClient();
-    const [slug, business] = await Promise.all([
-        ensureShopSlug(prisma, membership.businessId),
-        prisma.business.findUnique({ where: { id: membership.businessId }, select: { shopCoverUrl: true } }),
-    ]).finally(() => prisma.$disconnect());
+    await ensureShopSlug(prisma, membership.businessId).finally(() => prisma.$disconnect());
 
-    return <MarteoShopView allowMaterials={hasBusinessFeature(membership.business.mode, "manufacturing")} list={list} q={q} shopUrl={slug ? shopPageUrl(slug) : null}
-        cover={{ url: business?.shopCoverUrl ?? null, name: membership.business.name, logoUrl: membership.business.logoUrl }} />;
+    return <MarteoShopView allowMaterials={hasBusinessFeature(membership.business.mode, "manufacturing")} list={list} q={q} />;
 }

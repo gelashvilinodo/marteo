@@ -206,3 +206,62 @@ body:has(.shop-theme) {
 /* ქარდის ფოტოების ზოლი: გადაიფურცლება, scrollbar არ ჩანს. */
 .shop-card-photos { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .shop-card-photos::-webkit-scrollbar { display: none; }
+
+/* ჰერო-კარუსელის ჭრილის ჩაზნექილი კუთხეები (ShopHeroCarousel): კვადრატი გვერდის ფონის ფერით, რომელსაც
+   ზედა კუთხიდან მეოთხედი წრე აკლია — ასე ჰეროს კიდე ჭრილში რბილად ჩადის. */
+.hero-notch-corner {
+  position: absolute;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle at var(--notch-at), transparent 19.5px, var(--marteo-background) 20px);
+  pointer-events: none;
+}
+
+/* საახალწლო სლაიდი (ShopHeroNewYear): ღამის ცა, თოვლი, მოციმციმე ნათურები და ვარსკვლავი. */
+.ny-slide {
+  background:
+    radial-gradient(ellipse 60% 80% at 82% 110%, rgba(90, 180, 255, 0.28), transparent 70%),
+    radial-gradient(ellipse 40% 50% at 15% 0%, rgba(244, 197, 66, 0.12), transparent 70%),
+    linear-gradient(165deg, #0a1424 0%, #0f1c2e 45%, #1b1438 100%);
+}
+
+.ny-flake {
+  position: absolute;
+  top: -8px;
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0.85;
+  animation: ny-fall linear infinite;
+}
+
+@keyframes ny-fall {
+  from { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(var(--ny-drift, 0px), 170px, 0); }
+  to { transform: translate3d(0, 340px, 0); }
+}
+
+.ny-bulb {
+  animation: ny-twinkle 1.6s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+@keyframes ny-twinkle {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+.ny-star {
+  transform-origin: 100px 25px;
+  animation: ny-star 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px #f4c542);
+}
+
+@keyframes ny-star {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-flake, .ny-bulb, .ny-star { animation: none; }
+}

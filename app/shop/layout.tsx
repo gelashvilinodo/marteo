@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getAdminUser } from "@/lib/admin/authorization";
 import ShopHeader, { ShopHeaderView } from "@/components/shop/ShopHeader";
 import ShopScrollArea from "@/components/shop/ShopScrollArea";
+import ShopFooter from "@/components/shop/ShopFooter";
 import { ShopLineBar } from "@/components/shop/ShopLine";
 import { ShopAuthProvider } from "@/components/shop/ShopAuth";
 import { ShopBagProvider } from "@/components/shop/ShopBag";
@@ -50,7 +51,8 @@ export default async function MarteoShopLayout({ children }: { children: ReactNo
                 <Suspense fallback={<ShopHeaderView />}><ShopHeader /></Suspense>
                 {/* ლაიმისფერი ზოლი ჰედერს ეკვრის და სქროლის გარეთაა — ყველა გვერდზე ერთ ადგილას დგას; შიგთავსს გვერდები სვამს (ShopLine). */}
                 <ShopLineBar />
-                <ShopScrollArea>{children}</ShopScrollArea>
+                {/* ფუტერი ყველა გვერდზე ერთნაირია და სქროლის ზოლის ბოლოშია (გვერდებს შორის გადასვლისას ადგილზე რჩება). */}
+                <ShopScrollArea footer={<ShopFooter />}>{children}</ShopScrollArea>
             </ShopBagProvider>
         </ShopAuthProvider>
     </div>;

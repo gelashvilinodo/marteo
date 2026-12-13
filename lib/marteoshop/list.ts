@@ -1,5 +1,6 @@
 import "server-only";
 import { sql, Decimal, type Sql } from "@prisma/client-runtime-utils";
+import { cardDiscount, type StorefrontCard } from "@/lib/marteoshop/storefront";
 
 type Reader = { $queryRaw<T>(statement: Sql): Promise<T> };
 
@@ -11,7 +12,9 @@ export type ShopProductStatus = "visible" | "out_of_stock" | "hidden";
 export type ShopProductCard = {
     id: string; name: string; category: string; photoUrl: string | null;
     colors: Array<{ name: string; hex: string }>;
+    // minPrice / maxPrice — ფასი ფასდაკლებით (რასაც მყიდველი იხდის); discount — როგორც მაღაზიის ქარდზე, ყველა ვარიანტიდან (მარაგის მიუხედავად).
     minPrice: string; maxPrice: string;
+    discount: StorefrontCard["discount"];
     variants: number; inStockVariants: number; goodStock: string;
     status: ShopProductStatus; publishedAt: string;
 };
@@ -38,7 +41,7 @@ export async function getShopProductList(reader: Reader, businessId: string, q: 
             SELECT * FROM matching ORDER BY "publishedAt" DESC, id
             LIMIT ${PAGE_SIZE} OFFSET (SELECT ("currentPage" - 1) * ${PAGE_SIZE} FROM paging)
         ), stock AS (
-            SELECT v."shopProductId", v.price,
+            SELECT v."shopProductId", coalesce(v."discountPrice", v.price) price, CASE WHEN v."discountPrice" IS NOT NULL THEN v.price END "oldPrice",
                 CASE WHEN v."materialId" IS NOT NULL
                     THEN coalesce((SELECT m."currentStock" FROM "Material" m WHERE m.id = v."materialId"), 0)
                     ELSE (SELECT coalesce(sum(l."remainingQuantity" - l."remainingDefectiveQuantity"), 0)
@@ -55,10 +58,11 @@ export async function getShopProductList(reader: Reader, businessId: string, q: 
                     WHERE c."shopProductId" = r.id ORDER BY c.position, ph.position LIMIT 1) "photoUrl",
                 coalesce((SELECT jsonb_agg(jsonb_build_object('name', c.name, 'hex', c.hex) ORDER BY c.position)
                     FROM "ShopProductColor" c WHERE c."shopProductId" = r.id), '[]'::jsonb) colors,
-                s."minPrice", s."maxPrice", s.variants, s."inStock", s.good
+                s."minPrice", s."maxPrice", s.variants, s."inStock", s.good, s.prices
             FROM page_rows r CROSS JOIN LATERAL (
                 SELECT min(price)::text "minPrice", max(price)::text "maxPrice", count(*)::int variants,
-                    count(*) FILTER (WHERE good > 0)::int "inStock", coalesce(sum(greatest(good, 0)), 0)::text good
+                    count(*) FILTER (WHERE good > 0)::int "inStock", coalesce(sum(greatest(good, 0)), 0)::text good,
+                    coalesce(jsonb_agg(jsonb_build_object('price', price::text, 'oldPrice', "oldPrice"::text)), '[]'::jsonb) prices
                 FROM stock WHERE stock."shopProductId" = r.id
             ) s
         )
@@ -66,13 +70,16 @@ export async function getShopProductList(reader: Reader, businessId: string, q: 
             'items', coalesce((SELECT jsonb_agg(jsonb_build_object(
                 'id', c.id, 'name', c.name, 'category', c.category, 'photoUrl', c."photoUrl", 'colors', c.colors,
                 'minPrice', coalesce(c."minPrice", '0'), 'maxPrice', coalesce(c."maxPrice", '0'),
-                'variants', c.variants, 'inStockVariants', c."inStock", 'goodStock', c.good,
+                'prices', c.prices, 'variants', c.variants, 'inStockVariants', c."inStock", 'goodStock', c.good,
                 'status', CASE WHEN c."hiddenAt" IS NOT NULL THEN 'hidden' WHEN c."inStock" = 0 THEN 'out_of_stock' ELSE 'visible' END,
                 'publishedAt', c."publishedAt"
             ) ORDER BY c."publishedAt" DESC, c.id) FROM cards c), '[]'::jsonb)
         ) snapshot FROM paging pg
     `);
-    for (const item of row.snapshot.items) {
+    for (const item of row.snapshot.items as Array<ShopProductCard & { prices?: Array<{ price: string; oldPrice: string | null }> }>) {
+        const prices = (item.prices ?? []).map(entry => ({ price: new Decimal(entry.price).toFixed(2), oldPrice: entry.oldPrice === null ? null : new Decimal(entry.oldPrice).toFixed(2) }));
+        delete item.prices;
+        item.discount = cardDiscount(prices);
         item.minPrice = new Decimal(item.minPrice).toFixed(2);
         item.maxPrice = new Decimal(item.maxPrice).toFixed(2);
         item.goodStock = new Decimal(item.goodStock).toString();

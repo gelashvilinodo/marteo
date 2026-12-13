@@ -157,7 +157,8 @@ export function discountPercent(price: string, oldPrice: string) {
     return Math.round((1 - Number(price) / Number(oldPrice)) * 100);
 }
 
-function cardDiscount(variants: StorefrontCard["variants"]): StorefrontCard["discount"] {
+// მაღაზიის ქარდიც და დაშბორდის ქარდიც (list.ts) ერთი წესით ითვლის. ფასები ერთნაირად უნდა იყოს ჩაწერილი (toFixed(2)).
+export function cardDiscount(variants: Array<{ price: string; oldPrice: string | null }>): StorefrontCard["discount"] {
     if (!variants.some(variant => variant.oldPrice)) return null;
     const percents = variants.map(variant => variant.oldPrice ? discountPercent(variant.price, variant.oldPrice) : 0);
     const first = variants[0];
@@ -212,4 +213,49 @@ export async function getShopBySlug(reader: Reader, slug: string): Promise<Store
         SELECT id, name, "logoUrl", "shopCoverUrl" "coverUrl", "shopSlug" slug FROM "Business" WHERE "shopSlug" = ${slug}
     `);
     return row ?? null;
+}
+
+/**
+ * მთავარი გვერდის ჰერო-კარუსელისთვის: ფასდაკლებული პროდუქტების რაოდენობა და ყველაზე დიდი ფასდაკლება (%),
+ * მხოლოდ მარაგში მყოფ ვარიანტებზე, და რამდენიმე მაღაზია (ყველაზე მეტი პროდუქტით) ლოგოებისთვის.
+ */
+export type ShopHeroData = {
+    sale: { products: number; maxPercent: number };
+    shops: { name: string; slug: string; logoUrl: string | null }[];
+};
+
+export async function getShopHeroData(reader: Reader): Promise<ShopHeroData> {
+    const [row] = await reader.$queryRaw<{ data: ShopHeroData }[]>(sql`
+        WITH good AS (
+            SELECT sp.id, sp."businessId", v.price, v."discountPrice"
+            FROM "ShopProductVariant" v JOIN "ShopProduct" sp ON sp.id = v."shopProductId"
+            WHERE sp."hiddenAt" IS NULL AND ${goodStockSql} > 0
+        )
+        SELECT jsonb_build_object(
+            'sale', jsonb_build_object(
+                'products', (SELECT count(DISTINCT id)::int FROM good WHERE "discountPrice" IS NOT NULL),
+                'maxPercent', coalesce((SELECT max(round((1 - "discountPrice" / price) * 100))::int
+                    FROM good WHERE "discountPrice" IS NOT NULL AND price > 0), 0)
+            ),
+            'shops', coalesce((SELECT jsonb_agg(jsonb_build_object('name', b.name, 'slug', b."shopSlug", 'logoUrl', b."logoUrl") ORDER BY s.n DESC, b.name)
+                FROM (SELECT "businessId", count(DISTINCT id) n FROM good GROUP BY 1 ORDER BY 2 DESC LIMIT 8) s
+                JOIN "Business" b ON b.id = s."businessId"
+                WHERE b."shopSlug" IS NOT NULL), '[]'::jsonb)
+        ) data
+    `);
+    return row?.data ?? { sale: { products: 0, maxPercent: 0 }, shops: [] };
+}
+
+export type ShopDirectoryItem = { name: string; slug: string; logoUrl: string | null };
+
+/** მაღაზიების სია (/shop?view=shops): მხოლოდ ის მაღაზიები, რომლებსაც ერთი ხილული პროდუქტი მაინც აქვს. დალაგება კლიენტზეა (ანბანით). */
+export async function getShopDirectory(reader: Reader): Promise<ShopDirectoryItem[]> {
+    return reader.$queryRaw<ShopDirectoryItem[]>(sql`
+        SELECT b.name, b."shopSlug" slug, b."logoUrl"
+        FROM "Business" b
+        WHERE b."shopSlug" IS NOT NULL AND EXISTS (
+            SELECT 1 FROM "ShopProductVariant" v JOIN "ShopProduct" sp ON sp.id = v."shopProductId"
+            WHERE sp."businessId" = b.id AND sp."hiddenAt" IS NULL AND ${goodStockSql} > 0
+        )
+    `);
 }

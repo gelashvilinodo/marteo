@@ -3,8 +3,6 @@
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
-import ShopLinkCard from "@/components/dashboard/marteoshop/ShopLinkCard";
-import ShopCoverCard from "@/components/dashboard/marteoshop/ShopCoverCard";
 import ShopStockPicker from "@/components/dashboard/marteoshop/ShopStockPicker";
 import ShopProductEditor from "@/components/dashboard/marteoshop/ShopProductEditor";
 import ShopProductCard from "@/components/dashboard/marteoshop/ShopProductCard";
@@ -12,10 +10,8 @@ import { draftFromSaved, draftFromStock, type ShopDraft } from "@/lib/marteoshop
 import type { SavedShopProduct } from "@/lib/marteoshop/edit";
 import type { ShopProductList } from "@/lib/marteoshop/list";
 
-export default function MarteoShopView({ allowMaterials, list, q, shopUrl, cover }: {
-    allowMaterials: boolean; list: ShopProductList; q: string; shopUrl: string | null;
-    cover: { url: string | null; name: string; logoUrl: string | null };
-}) {
+// პროდუქტების გვერდზე მხოლოდ პროდუქტებია; მაღაზიის ბმული და ქავერი „მაღაზიის პროფილზეა“.
+export default function MarteoShopView({ allowMaterials, list, q }: { allowMaterials: boolean; list: ShopProductList; q: string }) {
     const router = useRouter();
     const pathname = usePathname();
     const [pending, startTransition] = useTransition();
@@ -50,15 +46,14 @@ export default function MarteoShopView({ allowMaterials, list, q, shopUrl, cover
         setDraft(draftFromSaved(result.product));
     }
 
-    return <main className="min-w-0 p-4 sm:p-6 lg:p-8">
+    return <main className="min-w-0 px-2.5 py-4 sm:p-6 lg:p-8">
         <div className="mx-auto min-w-0 max-w-7xl space-y-5">
             <div>
-                <h1 className="text-2xl font-semibold text-text-primary">marteoShop</h1>
+                <p className="text-sm font-medium text-accent">marteoShop</p>
+                <h1 className="mt-0.5 text-2xl font-semibold text-text-primary">პროდუქტები</h1>
                 <p className="mt-1 text-sm text-text-secondary">აირჩიეთ, რომელი პროდუქტები გამოჩნდეს ონლაინ მაღაზიაში. რაოდენობა მარაგიდან ავტომატურად ახლდება.</p>
             </div>
 
-            {shopUrl && <ShopLinkCard url={shopUrl} />}
-            <ShopCoverCard coverUrl={cover.url} name={cover.name} logoUrl={cover.logoUrl} />
 
             {message && <p role="status" className="flex items-start gap-2 rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-text-primary">
                 <Icon icon="solar:check-circle-bold" className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />{message}
@@ -83,7 +78,7 @@ export default function MarteoShopView({ allowMaterials, list, q, shopUrl, cover
                 <p className="max-w-md text-sm text-text-secondary">დააჭირეთ „ახალი პროდუქტის დამატებას“, აირჩიეთ პროდუქტი მარაგიდან, დაამატეთ ფოტოები და გამოაქვეყნეთ.</p>
             </section> : <section aria-label="მაღაზიის პროდუქტები" aria-busy={pending} className={pending ? "opacity-60 transition-opacity" : ""}>
                 <p className="mb-3 text-sm text-text-secondary">{q ? `ნაპოვნია ${list.total}` : `სულ ${list.total} პროდუქტი`}</p>
-                {list.items.length ? <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {list.items.length ? <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                     {list.items.map(product => <ShopProductCard key={`${product.id}-${product.status}`} product={product} onChanged={refresh} onEdit={() => openEdit(product.id)} />)}
                 </div> : <p className="rounded-2xl border border-border bg-surface py-10 text-center text-sm text-text-secondary">ამ სახელით პროდუქტი ვერ მოიძებნა.</p>}
                 {list.totalPages > 1 && <div className="mt-5 flex items-center justify-center gap-3">

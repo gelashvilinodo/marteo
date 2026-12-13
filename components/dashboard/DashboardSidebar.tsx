@@ -78,10 +78,17 @@ type DashboardSidebarProps = {
     showMarteoShop?: boolean;
 };
 
-type SidebarGroupLink = {label:string;href:string;icon:string};
+// exact: ბმული მხოლოდ საკუთარ მისამართზე მოინიშნება (ჯგუფის მთავარი გვერდისთვის, რომლის ქვეგვერდებიც ცალკე პუნქტებია).
+type SidebarGroupLink = {label:string;href:string;icon:string;exact?:boolean};
+const isGroupLinkActive=(link:SidebarGroupLink,pathname:string)=>pathname===link.href||(!link.exact&&pathname.startsWith(link.href+'/'));
 const inventoryLinks:SidebarGroupLink[]=[
     {label:'პროდუქტები',href:'/dashboard/inventory',icon:'solar:box-bold-duotone'},
     {label:'მასალები',href:'/dashboard/material-inventory',icon:'solar:layers-bold-duotone'},
+];
+const marteoShopLinks:SidebarGroupLink[]=[
+    {label:'პროდუქტები',href:'/dashboard/marteoshop',icon:'solar:box-bold-duotone',exact:true},
+    {label:'მაღაზიის პროფილი',href:'/dashboard/marteoshop/profile',icon:'solar:shop-2-bold-duotone'},
+    {label:'გაყიდვის მონაცემები',href:'/dashboard/marteoshop/sales',icon:'solar:card-bold-duotone'},
 ];
 const purchaseLinks:SidebarGroupLink[]=[
     {label:'პროდუქტები',href:'/dashboard/purchases',icon:'solar:box-bold-duotone'},
@@ -93,7 +100,7 @@ function PlanBadge({count}:{count:number}) {
 }
 
 function SidebarGroup({label,icon,links,pathname,onSelect,badges={}}:{label:string;icon:string;links:SidebarGroupLink[];pathname:string;onSelect?:()=>void;badges?:Record<string,number>}) {
-    const active=links.some(link=>pathname===link.href||pathname.startsWith(link.href+'/'));
+    const active=links.some(link=>isGroupLinkActive(link,pathname));
     const [open,setOpen]=useState(active);
     const linksId=useId();
     return <div className="min-w-0">
@@ -102,7 +109,7 @@ function SidebarGroup({label,icon,links,pathname,onSelect,badges={}}:{label:stri
         </button>
         <div id={linksId} role="region" aria-label={label} inert={!open} className={`grid transition-[grid-template-rows,opacity] duration-200 motion-reduce:transition-none ${open?'grid-rows-[1fr] opacity-100':'grid-rows-[0fr] opacity-0'}`}>
             <div className="min-h-0 overflow-hidden"><div className="ml-6 mr-4 my-1 space-y-1 border-l border-white/15 pl-3">{links.map(link=>{
-                const selected=pathname===link.href||pathname.startsWith(link.href+'/');
+                const selected=isGroupLinkActive(link,pathname);
                 // არჩეული ქვეგვერდი: ხაზზე ლურჯი ზოლი, თეთრი ტექსტი და ლურჯი ხატულა.
                 return <Link key={link.href} href={link.href} prefetch={false} onClick={onSelect} aria-current={selected?'page':undefined} className={`relative flex min-h-10 min-w-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors before:absolute before:-left-[13.5px] before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:transition-colors ${selected?'font-semibold text-white before:bg-accent':'text-slate-400 before:bg-transparent hover:bg-white/5 hover:text-white'}`}><span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${selected?'bg-accent text-white shadow-[0_4px_14px_-4px] shadow-accent':'bg-white/5'}`}><Icon icon={link.icon} className="h-4 w-4"/></span><span className="min-w-0 truncate">{link.label}</span><PlanBadge count={badges[link.href]??0}/></Link>;
             })}</div></div>
@@ -266,24 +273,7 @@ export default function DashboardSidebar({
                             </Link>
                         );
                     })}
-                    {showMarteoShop && (() => {
-                        const isActive = pathname.startsWith("/dashboard/marteoshop");
-                        return <Link
-                            href="/dashboard/marteoshop"
-                            prefetch={false}
-                            onClick={onSelect}
-                            aria-current={isActive ? "page" : undefined}
-                            className={[
-                                "sidebar-navigation-link relative flex h-[52px] shrink-0 items-center gap-3 px-4 text-sm font-medium transition-all duration-200",
-                                isActive
-                                    ? "rounded-l-2xl bg-background text-accent"
-                                    : "mr-4 rounded-2xl text-slate-300 hover:bg-white/10 hover:text-white",
-                            ].join(" ")}
-                        >
-                            <Icon icon="solar:shop-2-bold-duotone" className="h-5 w-5 shrink-0" />
-                            <span>marteoShop</span>
-                        </Link>;
-                    })()}
+                    {showMarteoShop && <SidebarGroup key={pathname + "/dashboard/marteoshop"} label="marteoShop" icon="solar:shop-2-bold-duotone" links={marteoShopLinks} pathname={pathname} onSelect={onSelect}/>}
                 </nav>
             </div>
 
