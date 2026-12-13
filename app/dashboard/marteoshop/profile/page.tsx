@@ -1,4 +1,5 @@
-import { marteoShopPageMetadata, requireMarteoShopPage } from "@/lib/marteoshop/dashboard-page";
+import { requirePageAccess } from "@/lib/business/access";
+import { MARTEOSHOP_ACCESS, marteoShopMembership, marteoShopPageMetadata, requireMarteoShopViewer } from "@/lib/marteoshop/dashboard-page";
 import { createPrismaClient } from "@/lib/prisma";
 import { ensureShopSlug, shopPageUrl } from "@/lib/marteoshop/shop-slug";
 import { SHOP_PROFILE_FIELDS, type ShopProfile } from "@/lib/marteoshop/profile";
@@ -10,7 +11,9 @@ import ShopProfileForm from "@/components/dashboard/marteoshop/ShopProfileForm";
 export const generateMetadata = () => marteoShopPageMetadata("მაღაზიის პროფილი");
 
 export default async function MarteoShopProfilePage() {
-    const membership = await requireMarteoShopPage();
+    const context = await requireMarteoShopViewer();
+    await requirePageAccess(...MARTEOSHOP_ACCESS);
+    const membership = marteoShopMembership(context);
     const prisma = createPrismaClient();
     const [slug, business] = await Promise.all([
         ensureShopSlug(prisma, membership.businessId),
