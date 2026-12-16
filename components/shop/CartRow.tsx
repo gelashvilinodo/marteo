@@ -211,7 +211,6 @@ export default function CartRow({ line, quantity, onRemove, onGone, onQuantity, 
                                     {/* მთელი ქარდი ბმულია: ::after ქარდს ფარავს, ღილაკები z-10-ით მის ზემოთაა. */}
                                     <Link href={href} draggable={false}
                                         className="line-clamp-2 break-words font-bold leading-snug outline-none after:absolute after:inset-0 after:rounded-[24px] after:content-[''] focus-visible:underline">{line.productName}</Link>
-                                    <p className="truncate text-sm text-text-secondary">{line.businessName}</p>
                                 </div>
                                 <button type="button" onClick={remove} aria-label={`${line.productName} — კალათიდან წაშლა`} title="წაშლა"
                                     className="relative z-10 -mr-1 -mt-1 hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-delete transition hover:bg-delete hover:text-white focus-visible:bg-delete focus-visible:text-white md:flex">

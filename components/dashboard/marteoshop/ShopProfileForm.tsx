@@ -5,20 +5,25 @@ import { Icon } from "@iconify/react";
 import { useOrderLeaveGuard } from "@/components/dashboard/orders/useOrderLeaveGuard";
 import ShopFormCard from "@/components/dashboard/marteoshop/ShopFormCard";
 import { SHOP_PROFILE_LIMITS, validateShopProfile, type ShopProfile, type ShopProfileField } from "@/lib/marteoshop/profile";
+import { validateShopDelivery, type ShopDelivery, type ShopDeliveryErrors } from "@/lib/marteoshop/delivery";
+import ShopDeliveryFields from "@/components/dashboard/marteoshop/ShopDeliveryFields";
 
 const input = "h-11 w-full min-w-0 rounded-xl border bg-background px-3 text-[16px] text-text-primary outline-none placeholder:text-text-secondary focus:border-accent lg:h-10 lg:text-sm";
 const area = "w-full min-w-0 rounded-xl border bg-background px-3 py-2.5 text-[16px] text-text-primary outline-none placeholder:text-text-secondary focus:border-accent lg:text-sm";
 
 
 /** მაღაზიის პროფილის ფორმა: ყველა ველი არასავალდებულოა, ერთი „შენახვა“ ყველაფერს ინახავს. შეუნახავ ცვლილებაზე გაფრთხილებაა. */
-export default function ShopProfileForm({ initial }: { initial: ShopProfile }) {
-    const [saved, setSaved] = useState(initial);
+export default function ShopProfileForm({ initial, initialDelivery }: { initial: ShopProfile; initialDelivery: ShopDelivery }) {
+    const [saved, setSaved] = useState({ profile: initial, delivery: initialDelivery });
     const [profile, setProfile] = useState(initial);
+    const [delivery, setDelivery] = useState(initialDelivery);
+    const [deliveryServerErrors, setDeliveryServerErrors] = useState<ShopDeliveryErrors>({});
+    const deliveryErrors = { ...validateShopDelivery(delivery), ...deliveryServerErrors };
     const [saving, setSaving] = useState(false);
     const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
     const [serverErrors, setServerErrors] = useState<Partial<Record<ShopProfileField, string>>>({});
     const errors = { ...validateShopProfile(profile), ...serverErrors };
-    const dirty = JSON.stringify(profile) !== JSON.stringify(saved);
+    const dirty = JSON.stringify({ profile, delivery }) !== JSON.stringify(saved);
 
     const canLeave = useCallback(() => !dirty || window.confirm("პროფილის ცვლილებები შენახული არ არის. OK-ზე დაჭერით დაკარგავთ მათ."), [dirty]);
     useOrderLeaveGuard({ open: dirty, dirty, canLeave, leave: () => {}, history: false });
@@ -32,17 +37,18 @@ export default function ShopProfileForm({ initial }: { initial: ShopProfile }) {
 
     async function save() {
         if (saving) return;
-        if (Object.keys(validateShopProfile(profile)).length) { setStatus({ ok: false, text: "შეასწორეთ წითლად მონიშნული ველები." }); return; }
+        if (Object.keys(validateShopProfile(profile)).length || Object.keys(validateShopDelivery(delivery)).length) { setStatus({ ok: false, text: "შეასწორეთ წითლად მონიშნული ველები." }); return; }
         setSaving(true);
         setStatus(null);
         try {
-            const response = await fetch("/api/marteoshop/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profile) });
-            const result = await response.json().catch(() => ({})) as { success?: boolean; message?: string; errors?: Partial<Record<ShopProfileField, string>> };
+            const response = await fetch("/api/marteoshop/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...profile, delivery }) });
+            const result = await response.json().catch(() => ({})) as { success?: boolean; message?: string; errors?: Partial<Record<ShopProfileField, string>>; deliveryErrors?: ShopDeliveryErrors };
             if (!response.ok || !result.success) {
                 setServerErrors(result.errors ?? {});
+                setDeliveryServerErrors(result.deliveryErrors ?? {});
                 throw new Error(result.message || "პროფილი ვერ შეინახა. სცადეთ ხელახლა.");
             }
-            setSaved(profile);
+            setSaved({ profile, delivery });
             setStatus({ ok: true, text: "პროფილი შეინახა." });
         } catch (cause: unknown) {
             setStatus({ ok: false, text: cause instanceof Error ? cause.message : "კავშირი შეწყდა. სცადეთ ხელახლა." });
@@ -105,18 +111,30 @@ export default function ShopProfileForm({ initial }: { initial: ShopProfile }) {
             </div>
         </ShopFormCard>
 
+        <ShopDeliveryFields delivery={delivery} errors={deliveryErrors} onChange={(next, field) => {
+            setDelivery(next);
+            // სერვერის შეცდომა ამ ველზე იშლება („ყველა“ — ყველა ადგილზე).
+            setDeliveryServerErrors(current => {
+                if (field === "all") { const { freeFrom, ...rest } = current; void rest; return freeFrom ? { freeFrom } : {}; }
+                if (!(field in current)) return current;
+                const copy = { ...current }; delete copy[field]; return copy;
+            });
+            setStatus(null);
+        }} />
+
         <ShopFormCard id="policy" icon="solar:shield-check-bold-duotone" title="წესები და პოლიტიკა" text="როგორ მუშაობთ: გაცვლა, დაბრუნება, შეკვეთის წესები. ჩანს მაღაზიის გვერდის ბოლოში.">
             {text("shopPolicy", "წესები და პოლიტიკა", 8, "მაგ: შეკვეთას ვაგზავნით 1–2 სამუშაო დღეში. ზომის გაცვლა შესაძლებელია 7 დღის განმავლობაში.")}
         </ShopFormCard>
 
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-surface/95 p-3 backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-            {status && <p role={status.ok ? "status" : "alert"} className={`mr-auto flex items-center gap-1.5 text-sm ${status.ok ? "text-success" : "text-danger"}`}>
-                <Icon icon={status.ok ? "solar:check-circle-linear" : "solar:danger-circle-linear"} className="h-5 w-5 shrink-0" aria-hidden="true" />{status.text}
-            </p>}
-            {!status && dirty && <p className="mr-auto text-sm text-text-secondary">ცვლილებები შენახული არ არის.</p>}
+        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-start gap-3 rounded-2xl border border-border bg-surface/95 p-3 backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+            {/* შენახვა მარცხნივაა: მარჯვენა ქვედა კუთხეში Marteo AI-ის ღილაკი დგას და ფარავდა. */}
             <button type="submit" disabled={saving || !dirty} className="inline-flex h-11 items-center gap-2 rounded-xl bg-success px-5 text-sm font-semibold text-white disabled:opacity-50">
                 <Icon icon={saving ? "solar:refresh-linear" : "solar:diskette-linear"} className={`h-5 w-5 ${saving ? "animate-spin" : ""}`} aria-hidden="true" />{saving ? "ინახება…" : "შენახვა"}
             </button>
+            {status && <p role={status.ok ? "status" : "alert"} className={`flex items-center gap-1.5 text-sm ${status.ok ? "text-success" : "text-danger"}`}>
+                <Icon icon={status.ok ? "solar:check-circle-linear" : "solar:danger-circle-linear"} className="h-5 w-5 shrink-0" aria-hidden="true" />{status.text}
+            </p>}
+            {!status && dirty && <p className="text-sm text-text-secondary">ცვლილებები შენახული არ არის.</p>}
         </div>
     </form>;
 }

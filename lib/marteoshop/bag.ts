@@ -25,7 +25,7 @@ export async function getShopBag(reader: Reader, customerId: string): Promise<Sh
 export type ShopCartLine = {
     variantId: string; quantity: number;
     productId: string; productName: string;
-    businessName: string; businessSlug: string | null;
+    businessId: string; businessName: string; businessSlug: string | null;
     color: string; hex: string; size: string | null;
     // price = რასაც მყიდველი იხდის (ფასდაკლებით, თუ აქვს); oldPrice = ძველი ფასი, მხოლოდ ფასდაკლებისას.
     price: string; oldPrice: string | null; stock: string; photoUrl: string | null;
@@ -42,7 +42,7 @@ export type ShopCartOption = { id: string; color: string; hex: string; size: str
 export async function getShopCartLines(reader: Reader, customerId: string): Promise<ShopCartLine[]> {
     const rows = await reader.$queryRaw<ShopCartLine[]>(sql`
         SELECT ci."variantId", ci.quantity, sp.id "productId", sp.name "productName",
-            b.name "businessName", b."shopSlug" "businessSlug",
+            b.id "businessId", b.name "businessName", b."shopSlug" "businessSlug",
             c.name color, c.hex, v.size, coalesce(v."discountPrice", v.price)::text price,
             CASE WHEN v."discountPrice" IS NOT NULL THEN v.price::text END "oldPrice", greatest(${goodStockSql}, 0)::text stock,
             (SELECT ph.url FROM "ShopProductPhoto" ph WHERE ph."colorId" = c.id ORDER BY ph.position LIMIT 1) "photoUrl",
@@ -75,4 +75,22 @@ export async function getShopCartLines(reader: Reader, customerId: string): Prom
         }
     }
     return rows;
+}
+
+/**
+ * კალათის მაღაზიები: ლოგო, სახელი, მისამართი და მიწოდება (ფასი ადგილების მიხედვით + „უფასო X ₾-დან“).
+ * rates-ში მხოლოდ ის ადგილებია, სადაც აწვდის; ფასები "5.00" ფორმითაა.
+ */
+export type ShopCartShop = {
+    id: string; name: string; slug: string | null; logoUrl: string | null;
+    freeFrom: string | null; rates: Partial<Record<string, string>>;
+};
+
+export async function getShopCartShops(reader: Reader, businessIds: string[]): Promise<ShopCartShop[]> {
+    if (!businessIds.length) return [];
+    return reader.$queryRaw<ShopCartShop[]>(sql`
+        SELECT b.id, b.name, b."shopSlug" slug, b."logoUrl" "logoUrl", b."shopFreeDeliveryFrom"::text "freeFrom",
+            coalesce((SELECT jsonb_object_agg(r.zone::text, r.price::text) FROM "ShopDeliveryRate" r WHERE r."businessId" = b.id), '{}'::jsonb) rates
+        FROM "Business" b WHERE b.id = ANY(${businessIds}::text[])
+    `);
 }

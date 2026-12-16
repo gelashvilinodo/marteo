@@ -111,14 +111,15 @@ export default function ShopSalesForm({ initial }: { initial: ShopSales }) {
             </div>
         </ShopFormCard>
 
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-surface/95 p-3 backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-            {status && <p role={status.ok ? "status" : "alert"} className={`mr-auto flex items-center gap-1.5 text-sm ${status.ok ? "text-success" : "text-danger"}`}>
-                <Icon icon={status.ok ? "solar:check-circle-linear" : "solar:danger-circle-linear"} className="h-5 w-5 shrink-0" aria-hidden="true" />{status.text}
-            </p>}
-            {!status && dirty && <p className="mr-auto text-sm text-text-secondary">ცვლილებები შენახული არ არის.</p>}
+        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-start gap-3 rounded-2xl border border-border bg-surface/95 p-3 backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+            {/* შენახვა მარცხნივაა: მარჯვენა ქვედა კუთხეში Marteo AI-ის ღილაკი დგას და ფარავდა. */}
             <button type="submit" disabled={saving || !dirty} className="inline-flex h-11 items-center gap-2 rounded-xl bg-success px-5 text-sm font-semibold text-white disabled:opacity-50">
                 <Icon icon={saving ? "solar:refresh-linear" : "solar:diskette-linear"} className={`h-5 w-5 ${saving ? "animate-spin" : ""}`} aria-hidden="true" />{saving ? "ინახება…" : "შენახვა"}
             </button>
+            {status && <p role={status.ok ? "status" : "alert"} className={`flex items-center gap-1.5 text-sm ${status.ok ? "text-success" : "text-danger"}`}>
+                <Icon icon={status.ok ? "solar:check-circle-linear" : "solar:danger-circle-linear"} className="h-5 w-5 shrink-0" aria-hidden="true" />{status.text}
+            </p>}
+            {!status && dirty && <p className="text-sm text-text-secondary">ცვლილებები შენახული არ არის.</p>}
         </div>
     </form>;
 }

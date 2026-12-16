@@ -278,6 +278,8 @@ model Business {
   shopVatPayer      Boolean?
   shopIban          String?
   shopAccountHolder String?
+  // marteoShop-ის მიწოდება (lib/marteoshop/delivery.ts): „უფასო მიწოდება X ₾-დან“; null — ასეთი წესი არ აქვს.
+  shopFreeDeliveryFrom Decimal? @db.Decimal(12, 2)
 
   phone       String?
   email       String?
@@ -328,6 +330,7 @@ model Business {
   smsMessages         SmsMessage[]
   smsPacks            SmsPackPurchase[]
   shopProducts        ShopProduct[]
+  shopDeliveryRates   ShopDeliveryRate[]
 
   // ადმინის გადაწყვეტილება: AI-ის გამორთვა ან პაკეტისგან განსხვავებული თვიური ლიმიტი.
   aiDisabled     Boolean @default(false)
@@ -2188,6 +2191,20 @@ model ShopProductVariant {
 
   @@index([shopProductId])
   @@index([colorId, position])
+}
+
+// marteoShop-ის მაღაზიის მიწოდების ფასი ერთ ადგილზე. ჩანაწერი არ არის — იქ არ აწვდის; 0 — უფასოა.
+model ShopDeliveryRate {
+  id         String       @id @default(cuid())
+  businessId String
+  zone       DeliveryZone
+  price      Decimal      @db.Decimal(12, 2)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, zone])
 }
 
 // marteoShop-ის მყიდველი: ცალკე ანგარიში, მართეოს ბიზნეს-ანგარიშებთან (User) კავშირი არ აქვს.
