@@ -1,10 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
-import { createPgReader } from "@/lib/database/pg-reader";
-import { getShopHomeRows, type ShopWindow } from "@/lib/marteoshop/home-rows";
-import { getShopInterests } from "@/lib/marteoshop/interests";
+import type { ShopHomeRows as Rows, ShopHomeRowsData, ShopWindow } from "@/lib/marteoshop/home-data";
 import { LOW_STOCK_MAX, type StorefrontCard as Card } from "@/lib/marteoshop/storefront";
 import StorefrontCard from "@/components/shop/StorefrontCard";
 import ShopRowScroller from "@/components/shop/home/ShopRowScroller";
@@ -17,23 +15,64 @@ const cardWidth = "w-[56%] min-w-[188px] shrink-0 snap-start sm:w-[31%] lg:w-[ca
 /**
  * მთავარი გვერდის რიგები (მხოლოდ /shop, ძებნის / კატეგორიის / გვერდის გარეშე). თითო რიგი იწყება შესავალი ბარათით —
  * ის მთლიანად ბმულია ამ რიგის სრულ სიაზე და თავისი ანიმაცია აქვს. ქარდებსაც თავისი ფორმა აქვს:
- * ახალი — დროის ხაზი დღეებით; პოპულარული — დიდი რიგითი ციფრები; ბოლო ერთეულები — მარაგის ზოლი. ცარიელი რიგი არ იხატება.
+ * ახალი — დროის ხაზი დღეებით; პოპულარული — დიდი რიგითი ციფრები; ბოლო ერთეულები — მარაგის ზოლი.
+ * ჩატვირთვა: შესავალი ბარათები (სათაურები, ანიმაციები) მაშინვე ჩანს; ქარდების ადგილას ჩონჩხია და თითო რიგი
+ * თავისი მონაცემის მოსვლისთანავე ივსება (Suspense). ცარიელი რიგი მთლიანად იმალება (data-row-empty).
+ * rows-ის გარეშე (loading.tsx) — მხოლოდ შესავალი ბარათები და ჩონჩხები.
  */
-export default async function ShopHomeRows() {
-    const reader = createPgReader();
-    const rows = await getShopInterests(reader).then(interests => getShopHomeRows(reader, interests)).finally(() => reader.$disconnect());
-
-    return <div className="mt-6 space-y-10 sm:mt-8 sm:space-y-14">
-        {rows.sale.items.length > 0 && <SaleRow items={rows.sale.items} total={rows.sale.total} />}
-        {rows.fresh.length > 0 && <FreshRow items={rows.fresh} />}
-        {rows.liked.length > 0 && <PopularRow items={rows.liked} />}
-        {rows.shops.length > 0 && <ShopsRow shops={rows.shops} />}
-        {rows.lowStock.length > 0 && <LastUnitsRow items={rows.lowStock} />}
-        {rows.all.items.length > 0 && <AllRow items={rows.all.items} total={rows.all.total} />}
+export default function ShopHomeRows({ rows }: { rows?: ShopHomeRowsData }) {
+    // gap (და არა space-y): დამალული რიგი დაშორებას არ ტოვებს.
+    return <div className="mt-6 flex flex-col gap-10 sm:mt-8 sm:gap-14">
+        <SaleRow data={rows?.sale} />
+        <FreshRow data={rows?.fresh} />
+        <PopularRow data={rows?.liked} />
+        <ShopsRow data={rows?.shops} />
+        <LastUnitsRow data={rows?.lowStock} />
+        <AllRow data={rows?.all} />
     </div>;
 }
 
 const count = (n: number) => `${n} პროდუქტი`;
+
+/** data-ს მოსვლამდე fallback, მერე children; data-ს გარეშე (loading.tsx) — მხოლოდ fallback. */
+function Await({ data, fallback, children }: { data?: Promise<unknown>; fallback: ReactNode; children: ReactNode }) {
+    return data ? <Suspense fallback={fallback}>{children}</Suspense> : fallback;
+}
+
+// რიგი, რომელიც ცარიელი აღმოჩნდა, მთლიანად ქრება (შესავალი ბარათიც).
+const rowClass = "has-[[data-row-empty]]:hidden";
+const EmptyRow = () => <li hidden data-row-empty="" />;
+
+/** ჩონჩხის ბლოკი: იგივე ნაცრისფერი, რაც მაღაზიის სხვა ჩონჩხებს აქვს. */
+const bone = "bg-border/60";
+const pulse = "animate-pulse motion-reduce:animate-none";
+
+/** ციფრის ადგილი შესავალ ბარათზე (ფერი ბარათის ტექსტისაა). */
+const NumberBone = ({ className }: { className: string }) =>
+    <span aria-hidden="true" className={`inline-block rounded-full bg-current opacity-20 align-middle ${pulse} ${className}`} />;
+
+/** StorefrontCard-ის ფორმის ჩონჩხი: ფოტო კვადრატი, სახელი, ფასი და ორი მრგვალი ღილაკი. */
+function CardBone() {
+    return <div aria-hidden="true" className={`flex h-full flex-col rounded-[20px] bg-surface shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] sm:rounded-[30px] sm:p-2.5 ${pulse}`}>
+        <div className={`aspect-square w-full rounded-t-[19px] sm:rounded-[24px] ${bone}`} />
+        <div className="flex flex-1 flex-col px-2.5 pb-2.5 pt-2 sm:pb-1 sm:pt-4">
+            <div className={`h-4 w-4/5 rounded-full sm:h-5 ${bone}`} />
+            <div className={`mt-3 hidden h-3.5 w-full rounded-full sm:block ${bone}`} />
+            <div className="mt-auto flex items-center justify-between gap-1.5 pt-2.5 sm:pt-4">
+                <div className={`h-8 w-16 rounded-full sm:h-11 sm:w-20 ${bone}`} />
+                <div className="flex gap-1 sm:gap-2">
+                    <div className={`h-8 w-8 rounded-full sm:h-11 sm:w-11 ${bone}`} />
+                    <div className={`h-8 w-8 rounded-full sm:h-11 sm:w-11 ${bone}`} />
+                </div>
+            </div>
+        </div>
+    </div>;
+}
+
+/** რიგის ქარდების ჩონჩხი: იმდენი, რომ ზოლი ეკრანს გასცდეს (როგორც ნამდვილი რიგი). */
+function RowBones({ item = cardWidth, children = <CardBone /> }: { item?: string; children?: ReactNode }) {
+    return Array.from({ length: 5 }, (_, index) => <li key={index} aria-hidden="true" className={item}>{children}</li>);
+}
 
 /**
  * რიგის შესავალი ბარათი: ქარდის ზომისაა, მთლიანად დაჭერადი; ქვემოთ „ყველას ნახვა“ აბრა, ისარი მაუსის მიტანისას იწევა.
@@ -56,10 +95,8 @@ function Cover({ href, id, tone, cta, label, children }: {
 
 /* ───────── ფასდაკლება ───────── */
 
-function SaleRow({ items, total }: { items: Card[]; total: number }) {
-    // რიგი უდიდესი ფასდაკლებით იწყება, ამიტომ პირველის პროცენტი = მაქსიმუმი.
-    const max = items[0].discount?.percent ?? 0;
-    return <section aria-labelledby="home-sale">
+function SaleRow({ data }: { data?: Promise<Rows["sale"]> }) {
+    return <section aria-labelledby="home-sale" className={rowClass}>
         <ShopRowScroller label="ფასდაკლებები">
             <Cover href="/shop?view=sale" id="home-sale" label="ყველას ნახვა"
                 tone="bg-[var(--shop-logo)] text-[#0f1c2e]" cta="bg-[#0f1c2e] text-[var(--shop-logo)]">
@@ -68,18 +105,38 @@ function SaleRow({ items, total }: { items: Card[]; total: number }) {
                     <span className="absolute inset-0 rounded-full border-[2.5px] border-dashed border-[#0f1c2e] motion-safe:animate-[spin_24s_linear_infinite]" />
                     <span className="absolute inset-2 rounded-full border border-[#0f1c2e]/40" />
                     <span className="-rotate-12 text-center font-extrabold leading-none">
-                        <span className="block text-2xl sm:text-4xl">-{max}%</span>
+                        <span className="block text-2xl sm:text-4xl">
+                            <Await data={data} fallback={<NumberBone className="h-6 w-14 sm:h-9 sm:w-20" />}><SaleMax data={data!} /></Await>
+                        </span>
                         <span className="mt-1 block text-[10px] font-bold tracking-wider sm:text-xs">მდე</span>
                     </span>
                 </div>
                 <div className="mt-auto pt-4">
                     <h2 id="home-sale" className="text-xl font-extrabold leading-tight sm:text-3xl">ფასდაკლება</h2>
-                    <p className="mt-1 text-xs font-semibold opacity-70 sm:text-sm">{count(total)}</p>
+                    <p className="mt-1 text-xs font-semibold opacity-70 sm:text-sm">
+                        <Await data={data} fallback={<NumberBone className="h-3 w-20" />}><Total data={data!} /></Await>
+                    </p>
                 </div>
             </Cover>
-            {items.map(item => <li key={item.id} className={cardWidth}><StorefrontCard product={item} /></li>)}
+            <Await data={data} fallback={<RowBones />}><SaleItems data={data!} /></Await>
         </ShopRowScroller>
     </section>;
+}
+
+// რიგი უდიდესი ფასდაკლებით იწყება, ამიტომ პირველის პროცენტი = მაქსიმუმი.
+async function SaleMax({ data }: { data: Promise<Rows["sale"]> }) {
+    const { items } = await data;
+    return `-${items[0]?.discount?.percent ?? 0}%`;
+}
+
+async function Total({ data }: { data: Promise<{ total: number }> }) {
+    return count((await data).total);
+}
+
+async function SaleItems({ data }: { data: Promise<Rows["sale"]> }) {
+    const { items } = await data;
+    if (!items.length) return <EmptyRow />;
+    return items.map(item => <li key={item.id} className={cardWidth}><StorefrontCard product={item} /></li>);
 }
 
 /* ───────── ახალი დამატებული: დროის ხაზი ───────── */
@@ -101,11 +158,8 @@ function dayLabel(iso: string, today: string) {
 // დროის ხაზის მონაკვეთი: ზოლის შუალედსაც ფარავს, რომ ხაზი უწყვეტი ჩანდეს.
 const timelineLine = "absolute left-0 top-[7px] h-[2px] -right-2.5 bg-[#0f1c2e]/15 sm:-right-4 dark:bg-white/15";
 
-function FreshRow({ items }: { items: Card[] }) {
-    const today = tbilisiDay.format(new Date());
-    // დღის სახელი მხოლოდ ახალი დღის პირველ ქარდზე; დანარჩენებზე მარტო წერტილი.
-    const labels = items.map(item => dayLabel(item.publishedAt, today));
-    return <section aria-labelledby="home-new">
+function FreshRow({ data }: { data?: Promise<Card[]> }) {
+    return <section aria-labelledby="home-new" className={rowClass}>
         <ShopRowScroller label="ახალი დამატებული">
             <Cover href="/shop?view=new" id="home-new" label="ყველა ახალი"
                 tone="bg-surface text-text-primary ring-2 ring-inset ring-[var(--shop-logo)]" cta="bg-[var(--shop-logo)] text-[#0f1c2e]">
@@ -123,7 +177,22 @@ function FreshRow({ items }: { items: Card[] }) {
                     <p className="mt-1 text-xs font-semibold text-text-secondary sm:text-sm">ყოველდღე ახალი პროდუქტები</p>
                 </div>
             </Cover>
-            {items.map((item, index) => {
+            {/* ჩონჩხზეც დროის ხაზი ჩანს — ქარდები იმავე სიმაღლეზე დგება. */}
+            <Await data={data} fallback={<RowBones item={`${cardWidth} flex flex-col`}>
+                <div className="relative mb-2 h-8"><span className={timelineLine} /></div>
+                <div className="flex-1"><CardBone /></div>
+            </RowBones>}><FreshItems data={data!} /></Await>
+        </ShopRowScroller>
+    </section>;
+}
+
+async function FreshItems({ data }: { data: Promise<Card[]> }) {
+    const items = await data;
+    if (!items.length) return <EmptyRow />;
+    const today = tbilisiDay.format(new Date());
+    // დღის სახელი მხოლოდ ახალი დღის პირველ ქარდზე; დანარჩენებზე მარტო წერტილი.
+    const labels = items.map(item => dayLabel(item.publishedAt, today));
+    return items.map((item, index) => {
                 const label = labels[index];
                 const first = index === 0 || labels[index - 1].text !== label.text;
                 return <li key={item.id} className={`${cardWidth} flex flex-col`}>
@@ -138,9 +207,7 @@ function FreshRow({ items }: { items: Card[] }) {
                     </div>
                     <div className="flex-1"><StorefrontCard product={item} /></div>
                 </li>;
-            })}
-        </ShopRowScroller>
-    </section>;
+            });
 }
 
 /* ───────── პოპულარული პროდუქტები: რიგითი ციფრები ───────── */
@@ -148,8 +215,10 @@ function FreshRow({ items }: { items: Card[] }) {
 // ეკვალაიზერის სვეტები: სიმაღლე (%) და დაგვიანება — ერთად „ტრენდის“ შთაბეჭდილება.
 const BARS = [{ h: 45, d: "0s" }, { h: 70, d: "0.25s" }, { h: 55, d: "0.5s" }, { h: 95, d: "0.15s" }, { h: 80, d: "0.4s" }];
 
-function PopularRow({ items }: { items: Card[] }) {
-    return <section aria-labelledby="home-popular">
+const popularItem = "relative flex w-[66%] min-w-[224px] flex-col shrink-0 snap-start pl-9 sm:w-[37%] sm:pl-14 lg:w-[calc((100%-3rem)/4+3.5rem)]";
+
+function PopularRow({ data }: { data?: Promise<Card[]> }) {
+    return <section aria-labelledby="home-popular" className={rowClass}>
         <ShopRowScroller label="პოპულარული პროდუქტები">
             <Cover href="/shop?view=popular" id="home-popular" label="ყველას ნახვა"
                 tone="bg-[#0f1c2e] text-white" cta="bg-[var(--shop-logo)] text-[#0f1c2e]">
@@ -169,7 +238,17 @@ function PopularRow({ items }: { items: Card[] }) {
                     <p className="mt-1 text-xs text-white/60 sm:text-sm">ყველაზე მეტჯერ შენახული</p>
                 </div>
             </Cover>
-            {items.map((item, index) => <li key={item.id} className="relative flex w-[66%] min-w-[224px] flex-col shrink-0 snap-start pl-9 sm:w-[37%] sm:pl-14 lg:w-[calc((100%-3rem)/4+3.5rem)]">
+            <Await data={data} fallback={<RowBones item={popularItem}><div className="relative flex-1"><CardBone /></div></RowBones>}>
+                <PopularItems data={data!} />
+            </Await>
+        </ShopRowScroller>
+    </section>;
+}
+
+async function PopularItems({ data }: { data: Promise<Card[]> }) {
+    const items = await data;
+    if (!items.length) return <EmptyRow />;
+    return items.map((item, index) => <li key={item.id} className={popularItem}>
                 {/* რიგითი ციფრი: მხოლოდ კონტური, ქარდის უკან ამოდის. */}
                 <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-0 select-none text-[110px] font-black leading-none text-transparent [-webkit-text-stroke:2px_#0f1c2e] dark:[-webkit-text-stroke:2px_var(--shop-logo)] sm:bottom-6 sm:text-[170px]">
                     {index + 1}
@@ -177,27 +256,22 @@ function PopularRow({ items }: { items: Card[] }) {
                 <span className="sr-only">{index + 1}. </span>
                 {/* ქარდი ზოლის მთელ სიმაღლეზეა, რომ გრძელი სახელის მქონე ქარდი სხვებზე მაღალი არ გამოჩნდეს. */}
                 <div className="relative flex-1"><StorefrontCard product={item} /></div>
-            </li>)}
-        </ShopRowScroller>
-    </section>;
+            </li>);
 }
 
 /* ───────── მაღაზიები ───────── */
 
-function ShopsRow({ shops }: { shops: ShopWindow[] }) {
-    const logos = shops.slice(0, 4);
-    return <section aria-labelledby="home-shops">
+function ShopsRow({ data }: { data?: Promise<ShopWindow[]> }) {
+    return <section aria-labelledby="home-shops" className={rowClass}>
         <ShopRowScroller label="მაღაზიები">
             <Cover href="/shop?view=shops" id="home-shops" label="ყველა მაღაზია"
                 tone="bg-surface text-text-primary ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.08]" cta="bg-[#0f1c2e] text-[var(--shop-logo)] dark:bg-[var(--shop-logo)] dark:text-[#0f1c2e]">
                 {/* მაღაზიების ლოგოები ერთმანეთზე გადაფარებული, თითოეული თავისი რიტმით ირხევა. */}
                 <div className="flex items-center pt-2" aria-hidden="true">
-                    {logos.map((shop, index) => <span key={shop.slug} style={{ animationDelay: `${index * 0.4}s` }}
-                        className="shop-bob -ml-3 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-4 ring-surface first:ml-0 sm:h-[72px] sm:w-[72px]">
-                        {shop.logoUrl
-                            ? <img src={shop.logoUrl} alt="" loading="lazy" className="h-full w-full object-contain" />
-                            : <span className="text-xl font-black text-[#0f1c2e]">{shop.name.trim().slice(0, 1).toUpperCase()}</span>}
-                    </span>)}
+                    <Await data={data} fallback={Array.from({ length: 4 }, (_, index) => <span key={index}
+                        className={`-ml-3 h-14 w-14 shrink-0 rounded-full ring-4 ring-surface first:ml-0 sm:h-[72px] sm:w-[72px] ${bone} ${pulse}`} />)}>
+                        <ShopLogos data={data!} />
+                    </Await>
                     <span className="-ml-3 flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--shop-logo)] text-[#0f1c2e] ring-4 ring-surface sm:h-[72px] sm:w-[72px]">
                         <Icon icon="solar:shop-2-bold" className="h-6 w-6 sm:h-8 sm:w-8" />
                     </span>
@@ -207,9 +281,42 @@ function ShopsRow({ shops }: { shops: ShopWindow[] }) {
                     <p className="mt-1 text-xs font-semibold text-text-secondary sm:text-sm">აღმოაჩინეთ ახალი მაღაზიები</p>
                 </div>
             </Cover>
-            {shops.map(shop => <li key={shop.slug} className={cardWidth}><ShopCard shop={shop} /></li>)}
+            <Await data={data} fallback={<RowBones><ShopCardBone /></RowBones>}><ShopItems data={data!} /></Await>
         </ShopRowScroller>
     </section>;
+}
+
+async function ShopLogos({ data }: { data: Promise<ShopWindow[]> }) {
+    const logos = (await data).slice(0, 4);
+    return logos.map((shop, index) => <span key={shop.slug} style={{ animationDelay: `${index * 0.4}s` }}
+                        className="shop-bob -ml-3 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-4 ring-surface first:ml-0 sm:h-[72px] sm:w-[72px]">
+                        {shop.logoUrl
+                            ? <img src={shop.logoUrl} alt="" loading="lazy" className="h-full w-full object-contain" />
+                            : <span className="text-xl font-black text-[#0f1c2e]">{shop.name.trim().slice(0, 1).toUpperCase()}</span>}
+                    </span>);
+}
+
+async function ShopItems({ data }: { data: Promise<ShopWindow[]> }) {
+    const shops = await data;
+    if (!shops.length) return <EmptyRow />;
+    return shops.map(shop => <li key={shop.slug} className={cardWidth}><ShopCard shop={shop} /></li>);
+}
+
+/** მაღაზიის ქარდის ჩონჩხი: ფონის ზოლი, ლოგო, სახელი, ფოტოების მარაო. */
+function ShopCardBone() {
+    return <div aria-hidden="true" className={`flex h-full flex-col overflow-hidden rounded-[20px] bg-surface shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] ring-1 ring-black/[0.04] dark:ring-white/[0.06] sm:rounded-[30px] ${pulse}`}>
+        <div className={`h-20 shrink-0 sm:h-28 ${bone}`} />
+        <div className="relative -mt-7 px-3 sm:-mt-9 sm:px-5">
+            <div className={`h-14 w-14 rounded-full ring-4 ring-surface sm:h-[72px] sm:w-[72px] ${bone}`} />
+        </div>
+        <div className="px-3 pt-2 sm:px-5">
+            <div className={`h-4 w-3/4 rounded-full sm:h-5 ${bone}`} />
+            <div className={`mt-2 h-3 w-1/2 rounded-full ${bone}`} />
+        </div>
+        <div className="mt-auto flex justify-center px-3 pb-4 pt-4 sm:pb-6 sm:pt-6">
+            {Array.from({ length: 3 }, (_, index) => <div key={index} className={`-mx-1.5 aspect-square w-[34%] rounded-xl ring-2 ring-surface sm:rounded-2xl ${bone}`} />)}
+        </div>
+    </div>;
 }
 
 // პროდუქტების ფოტოები მაღაზიის ქარდზე: მარაოსავით გაშლილი; მაუსის მიტანისას უფრო იშლება.
@@ -268,8 +375,8 @@ function Hourglass() {
     </svg>;
 }
 
-function LastUnitsRow({ items }: { items: Card[] }) {
-    return <section aria-labelledby="home-last">
+function LastUnitsRow({ data }: { data?: Promise<Card[]> }) {
+    return <section aria-labelledby="home-last" className={rowClass}>
         <ShopRowScroller label="ბოლო ერთეულები">
             <Cover href="/shop?view=last" id="home-last" label="ყველას ნახვა"
                 tone="bg-[#0f1c2e] text-white" cta="bg-[var(--shop-logo)] text-[#0f1c2e]">
@@ -279,7 +386,21 @@ function LastUnitsRow({ items }: { items: Card[] }) {
                     <p className="mt-1 text-xs text-white/60 sm:text-sm">მოასწარით, სანამ ამოიწურება</p>
                 </div>
             </Cover>
-            {items.map(item => {
+            <Await data={data} fallback={<RowBones item={`${cardWidth} flex flex-col`}>
+                <div className="flex-1"><CardBone /></div>
+                <div className={`mt-2.5 px-1 ${pulse}`}>
+                    <div className={`h-3.5 w-24 rounded-full ${bone}`} />
+                    <div className={`mt-1.5 h-1.5 rounded-full ${bone}`} />
+                </div>
+            </RowBones>}><LastUnitsItems data={data!} /></Await>
+        </ShopRowScroller>
+    </section>;
+}
+
+async function LastUnitsItems({ data }: { data: Promise<Card[]> }) {
+    const items = await data;
+    if (!items.length) return <EmptyRow />;
+    return items.map(item => {
                 const left = item.stockLeft;
                 return <li key={item.id} className={`${cardWidth} flex flex-col`}>
                     <div className="flex-1"><StorefrontCard product={item} /></div>
@@ -291,9 +412,7 @@ function LastUnitsRow({ items }: { items: Card[] }) {
                         </div>
                     </div>
                 </li>;
-            })}
-        </ShopRowScroller>
-    </section>;
+            });
 }
 
 /* ───────── ყველა პროდუქტი ───────── */
@@ -301,8 +420,8 @@ function LastUnitsRow({ items }: { items: Card[] }) {
 // ფილების ბადე: ფილები ტალღად ირთვება, ბოლო რიგი ქვემოდან „ემატება“ — უსასრულო სიის ნიშანი.
 const TILES = Array.from({ length: 9 }, (_, index) => index);
 
-function AllRow({ items, total }: { items: Card[]; total: number }) {
-    return <section aria-labelledby="home-all">
+function AllRow({ data }: { data?: Promise<Rows["all"]> }) {
+    return <section aria-labelledby="home-all" className={rowClass}>
         <ShopRowScroller label="ყველა პროდუქტი">
             <Cover href="/shop/all" id="home-all" label="ყველას ნახვა"
                 tone="bg-[var(--shop-logo)] text-[#0f1c2e]" cta="bg-[#0f1c2e] text-[var(--shop-logo)]">
@@ -313,10 +432,18 @@ function AllRow({ items, total }: { items: Card[]; total: number }) {
                 </div>
                 <div className="mt-auto pt-4">
                     <h2 id="home-all" className="text-xl font-extrabold leading-tight sm:text-3xl">ყველა<br />პროდუქტი</h2>
-                    <p className="mt-1 text-xs font-semibold opacity-70 sm:text-sm">{count(total)}</p>
+                    <p className="mt-1 text-xs font-semibold opacity-70 sm:text-sm">
+                        <Await data={data} fallback={<NumberBone className="h-3 w-20" />}><Total data={data!} /></Await>
+                    </p>
                 </div>
             </Cover>
-            {items.map(item => <li key={item.id} className={cardWidth}><StorefrontCard product={item} /></li>)}
+            <Await data={data} fallback={<RowBones />}><AllItems data={data!} /></Await>
         </ShopRowScroller>
     </section>;
+}
+
+async function AllItems({ data }: { data: Promise<Rows["all"]> }) {
+    const { items } = await data;
+    if (!items.length) return <EmptyRow />;
+    return items.map(item => <li key={item.id} className={cardWidth}><StorefrontCard product={item} /></li>);
 }

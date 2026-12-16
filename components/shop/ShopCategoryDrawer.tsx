@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { SHOP_CATEGORIES, SHOP_CATEGORY_ICONS } from "@/lib/marteoshop/categories";
 import { SHOP_NAV } from "@/lib/marteoshop/nav";
@@ -28,6 +29,11 @@ export default function ShopCategoryDrawer({ open, onClose, basePath, category, 
     const currentGroup = category.split("/")[0];
     const group = SHOP_CATEGORIES.find(item => item.key === shownKey);
     const href = (key?: string) => key ? `${basePath}?category=${encodeURIComponent(key)}` : basePath;
+    // „ყველა პროდუქტი“: მთავარიდან — ცალკე გვერდი /shop/all (უსასრულო სქროლი; მთავარზე ლოგოთი ბრუნდები),
+    // მაღაზიის გვერდზე — ამ მაღაზიის ყველა პროდუქტი. აქტიურია მხოლოდ თავად ამ გვერდზე, კატეგორიის გარეშე.
+    const pathname = usePathname();
+    const allHref = basePath === "/shop" ? "/shop/all" : basePath;
+    const allCurrent = pathname === allHref && !category && !view;
 
     useEffect(() => {
         if (open) closeRef.current?.focus({ preventScroll: true });
@@ -59,8 +65,8 @@ export default function ShopCategoryDrawer({ open, onClose, basePath, category, 
                     </li>)}
                 </ul>
                 <ul className="grid gap-1">
-                    <li><Link href={href()} onClick={onClose} aria-current={!category && !view ? "page" : undefined}
-                        className={row(!category && !view ? "current" : "idle")}>
+                    <li><Link href={allHref} onClick={onClose} aria-current={allCurrent ? "page" : undefined}
+                        className={row(allCurrent ? "current" : "idle")}>
                         <span className="flex items-center gap-3"><Icon icon="solar:shop-2-linear" className="h-5 w-5 shrink-0" aria-hidden="true" />ყველა პროდუქტი</span>
                     </Link></li>
                     {SHOP_CATEGORIES.map(item => {

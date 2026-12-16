@@ -21,7 +21,10 @@ export default function ShopRowScroller({ label, children, className = "" }: { l
         updateEdges();
         const observer = new ResizeObserver(updateEdges);
         observer.observe(row);
-        return () => observer.disconnect();
+        // ქარდები ჩონჩხის ნაცვლად მოგვიანებით ჩნდება (Suspense) — ზოლის სიგრძე იცვლება, ისრებიც თავიდან ითვლება.
+        const items = new MutationObserver(updateEdges);
+        items.observe(row, { childList: true });
+        return () => { observer.disconnect(); items.disconnect(); };
     }, []);
 
     const scrollBy = (direction: 1 | -1) => {

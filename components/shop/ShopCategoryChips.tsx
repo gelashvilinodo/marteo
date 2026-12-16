@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ChipMarquee from "@/components/shop/ChipMarquee";
 
-export type ChipGroup = { key: string; label: string; count: number };
+// count = null — ციფრი ჯერ ბაზიდან მოდის (ჩატვირთვისას კატეგორიები უკვე ჩანს, ციფრის ადგილას მოციმციმე ზოლაკია).
+export type ChipGroup = { key: string; label: string; count: number | null };
 
 const chip = (active: boolean) =>
     `inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition ${active ? "border-primary bg-primary text-[var(--shop-on-primary,#fff)]" : "border-border bg-surface text-text-primary hover:border-accent"}`;
@@ -40,8 +41,10 @@ export default function ShopCategoryChips({ basePath, groups, still = false }: {
             const active = groupKey === item.key;
             return <li key={item.key}>
                 <Link href={href(item.key)} tabIndex={index ? -1 : undefined} aria-current={!index && active && onGroup ? "page" : undefined}
-                    className={`${chip(active)} ${item.count || active ? "" : "opacity-50"}`}>
-                    {item.label}<span className={active ? "opacity-70" : "text-text-secondary"}>{item.count}</span>
+                    className={`${chip(active)} ${item.count !== 0 || active ? "" : "opacity-50"}`}>
+                    {item.label}{item.count === null
+                        ? <span aria-hidden="true" className="h-3 w-4 animate-pulse rounded-full bg-border motion-reduce:animate-none" />
+                        : <span className={active ? "opacity-70" : "text-text-secondary"}>{item.count}</span>}
                 </Link>
             </li>;
         })}

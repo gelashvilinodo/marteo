@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 
 const MAX_BOUNCE = 28;   // მაქსიმუმ რამდენ პიქსელზე გადაიწევა გვერდი კიდეზე
 const DURATION_MS = 320; // გადაწევა + დაბრუნება ერთად
@@ -58,9 +59,27 @@ export default function ShopScrollArea({ children, footer }: { children: ReactNo
     // გვერდი გვერდულად აღარ უნდა სქროლავდეს (გასრიალების ანიმაციაც ამით ფუჭდებოდა).
     return <div id="shop-scroll" ref={scrollRef} className="shop-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {/* მოკლე გვერდზეც ფუტერი ეკრანის ბოლოში დგას: შიგთავსი სულ მცირე სქროლის ზოლის სიმაღლისაა. */}
+        <Suspense fallback={null}><ScrollToTopOnNavigate scrollRef={scrollRef} /></Suspense>
         <div ref={contentRef} className="flex min-h-full flex-col">
             <div className="flex-1">{children}</div>
             {footer}
         </div>
     </div>;
+}
+
+/**
+ * სხვა გვერდზე გადასვლისას სქროლის ზოლი მაშინვე ზემოთ ადის — ჩონჩხის (loading.tsx) გამოჩენისთანავე, და არა მაშინ,
+ * როცა გვერდი ჩაიტვირთება. Next.js ზემოთ მხოლოდ ნამდვილი გვერდის მოსვლისას გადადის, ამიტომ მთავარი გვერდის ბოლოდან
+ * გადასვლისას ჯერ ფუტერი ჩანდა და მერე გვერდი ზემოთ „ხტებოდა“.
+ * უკან დაბრუნებისას ადგილს ShopInfiniteGrid თავად აღადგენს (ეს მასზე ადრე ხდება).
+ */
+function ScrollToTopOnNavigate({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
+    const pathname = usePathname();
+    const search = useSearchParams().toString();
+    const first = useRef(true);
+    useLayoutEffect(() => {
+        if (first.current) { first.current = false; return; }
+        scrollRef.current?.scrollTo({ top: 0 });
+    }, [pathname, search, scrollRef]);
+    return null;
 }

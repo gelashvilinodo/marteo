@@ -60,9 +60,7 @@ export default function CardPhotoStrip({ photos, href }: { photos: string[]; hre
             {photos.map((url, i) => <Link key={url} href={href} tabIndex={-1} aria-hidden={i > 0 ? true : undefined} draggable={false}
                 className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden bg-background">
                 {/* lazy — ეკრანამდე ჩამოსვლამდე არ იტვირთება; src არ აქვს, სანამ მასთან არ მიხვალ. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {i <= loadedUpTo && <img src={url} alt="" loading="lazy" decoding="async" draggable={false}
-                    className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />}
+                {i <= loadedUpTo ? <CardPhoto url={url} /> : <PhotoPlaceholder />}
             </Link>)}
         </div>
 
@@ -77,5 +75,24 @@ export default function CardPhotoStrip({ photos, href }: { photos: string[]; hre
                 <Icon icon="solar:alt-arrow-right-linear" className="h-4 w-4" aria-hidden="true" />
             </button>}
         </>}
+    </>;
+}
+
+/** ფოტოს ადგილი, სანამ ჩაიტვირთება: მოციმციმე ფონი (იგივე ნაცრისფერი, რაც ჩონჩხებს აქვს). ზომა უკვე დაკავებულია — არაფერი ხტება. */
+const PhotoPlaceholder = () => <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-border/60 motion-reduce:animate-none" />;
+
+/**
+ * ქარდის ერთი ფოტო: სახელი და ფასი უკვე ჩანს, ფოტო კი ჩატვირთვისას ნაზად ჩნდება მოციმციმე ფონის ნაცვლად.
+ * ბრაუზერის ქეშიდან (ან React-ის ჩართვამდე) უკვე ჩატვირთულ ფოტოს onLoad აღარ მოუვა — ამას ref ამოწმებს.
+ */
+function CardPhoto({ url }: { url: string }) {
+    const [loaded, setLoaded] = useState(false);
+    return <>
+        {!loaded && <PhotoPlaceholder />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt="" loading="lazy" decoding="async" draggable={false}
+            ref={img => { if (img?.complete && img.naturalWidth) setLoaded(true); }}
+            onLoad={() => setLoaded(true)} onError={() => setLoaded(true)}
+            className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none ${loaded ? "opacity-100" : "opacity-0"}`} />
     </>;
 }

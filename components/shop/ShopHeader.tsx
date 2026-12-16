@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@iconify/react";
 import ShopCategoryDrawer from "@/components/shop/ShopCategoryDrawer";
@@ -28,6 +28,7 @@ export default function ShopHeader() {
     const rawCategory = params.get("category") ?? "";
     return <ShopHeaderView key={`${pathname}?${params}`}
         menuBase={shopPage ? pathname : "/shop"}
+        atHome={pathname === "/shop" && params.size === 0}
         q={(params.get("q") ?? "").slice(0, 150)}
         category={segments.length <= 2 && segments[1] !== "p" && CATEGORY_KEYS.has(rawCategory) ? rawCategory : ""}
         view={segments.length === 1 ? parseShopView(params.get("view")) : ""} />;
@@ -40,8 +41,9 @@ export default function ShopHeader() {
  */
 // ძებნა ყოველთვის მთელ marteoShop-ში ხდება (მაღაზიის, კატეგორიის, ფასდაკლებების გვერდიდანაც) — მხოლოდ q.
 // menuBase — კატეგორიების მენიუ მაღაზიის გვერდზე ამ მაღაზიაში რჩება.
-export function ShopHeaderView({ menuBase = "/shop", q = "", category = "", view = "" }: {
-    menuBase?: string; q?: string; category?: string; view?: string;
+// atHome — უკვე მთავარზე ვართ (ფილტრების გარეშე): ლოგო თავიდან აღარ ტვირთავს, მხოლოდ ზემოთ ასქროლავს.
+export function ShopHeaderView({ menuBase = "/shop", q = "", category = "", view = "", atHome = false }: {
+    menuBase?: string; q?: string; category?: string; view?: string; atHome?: boolean;
 }) {
     const [searchOpen, setSearchOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -75,7 +77,14 @@ export function ShopHeaderView({ menuBase = "/shop", q = "", category = "", view
                 <Icon icon={menuOpen ? "solar:close-circle-linear" : "solar:hamburger-menu-linear"} className="h-6 w-6" aria-hidden="true" />
             </button>
             {/* სატესტო ლოგო, სანამ ნამდვილი გვექნება. */}
-            <Link href="/shop" onClick={() => setMenuOpen(false)} className="shrink-0 px-1 text-xl font-bold max-[359px]:text-lg tracking-tight">marteo<span className="text-[var(--shop-logo,var(--color-accent))]">Shop</span></Link>
+            <Link href="/shop" onClick={event => {
+                setMenuOpen(false);
+                if (!atHome) return;
+                event.preventDefault();
+                document.getElementById("shop-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+            }} className="relative shrink-0 px-1 text-xl font-bold max-[359px]:text-lg tracking-tight">
+                marteo<span className="text-[var(--shop-logo,var(--color-accent))]">Shop</span><LogoPending />
+            </Link>
 
             <nav aria-label="მაღაზიის ნავიგაცია" className="mx-auto hidden lg:block">
                 <ul className="flex items-center gap-4 xl:gap-8">
@@ -169,4 +178,11 @@ function HeaderBagButton({ kind }: { kind: "favorite" | "cart" }) {
             {item.empty}
         </p>}
     </div>;
+}
+
+/** დაჭერისთანავე ნიშანი, რომ გადასვლა დაიწყო: ლოგოს ქვეშ ლაიმისფერი ხაზი ციმციმებს, სანამ ახალი გვერდი გამოჩნდება. */
+function LogoPending() {
+    const { pending } = useLinkStatus();
+    return <span aria-hidden="true"
+        className={`absolute inset-x-1 -bottom-1 h-[3px] rounded-full bg-[var(--shop-logo)] transition-opacity motion-reduce:transition-none ${pending ? "animate-pulse opacity-100" : "opacity-0"}`} />;
 }
