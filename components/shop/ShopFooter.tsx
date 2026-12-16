@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/shared/Icon";
+import ShopFooterArt from "@/components/shop/ShopFooterArt";
 import { MARTEO_CONTACTS } from "@/lib/marteo-contacts";
 import { openCookieSettings } from "@/lib/consent/cookie-consent";
 import { THEME_STORAGE_KEY, applyTheme, normalizeTheme, saveTheme, type ThemePreference } from "@/lib/theme/theme-preference";
@@ -10,20 +11,20 @@ import { THEME_STORAGE_KEY, applyTheme, normalizeTheme, saveTheme, type ThemePre
 /**
  * marteoShop-ის ფუტერი — ყველა მაღაზიის გვერდზე ერთნაირია (app/shop/layout.tsx). ბმულების სვეტების ნაცვლად „პულტია“:
  * ზემოთ ასვლა, პირდაპირ მიწერა (Messenger / Instagram / ზარი), ამ გვერდის გაზიარება, დღის / ღამის რეჟიმი,
- * გამყიდველად გახდომა; ბოლოში დიდი, ჩამოჭრილი ლოგო, სოციალური ქსელები და წესები.
+ * გამყიდველად გახდომა; ბოლოში სოციალური ქსელები და წესები, მათ უკან — ლაიმისფერი პროდუქტების ნახატი (ShopFooterArt).
  * ფერები ჰედერისაა (მუქი ლურჯი + ლაიმი) ორივე რეჟიმში. სვეტებიანი ვარიანტი შენახულია: ShopFooterColumns.tsx.
  */
 export default function ShopFooter() {
     return <footer className="relative mt-20 border-t-[length:var(--shop-header-line-w)] border-[var(--shop-header-line)] bg-[var(--shop-header-bg)] text-[var(--shop-header-fg)]">
         <BackToTop />
 
-        <div className="mx-auto grid max-w-7xl gap-3 px-3 pb-6 pt-14 sm:gap-4 sm:px-6 lg:grid-cols-12">
+        <div className="mx-auto grid max-w-7xl gap-3 px-3 pb-4 pt-11 sm:gap-4 sm:px-6 lg:grid-cols-12">
             {/* მიწერა: ყველაზე ხშირი მიზეზი, რის გამოც მყიდველი გვერდის ბოლომდე ჩადის. */}
-            <section aria-labelledby="shop-footer-help" className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-7 lg:col-span-7">
+            <section aria-labelledby="shop-footer-help" className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-6 lg:col-span-7">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--shop-logo)]">დახმარება</p>
                 <h2 id="shop-footer-help" className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">კითხვა გაქვთ? მოგვწერეთ პირდაპირ.</h2>
                 <p className="mt-2 max-w-md text-sm text-white/60">პროდუქტზე, შეკვეთაზე ან მიწოდებაზე — აირჩიეთ, სადაც თქვენთვის უფრო მოსახერხებელია.</p>
-                <div className="mt-6 grid grid-cols-3 gap-2">
+                <div className="mt-5 grid grid-cols-3 gap-2">
                     <ContactTile href={MARTEO_CONTACTS.messengerChat} icon="ri:messenger-line" label="Messenger" short="Messenger" hint="მიწერა" external />
                     <ContactTile href={MARTEO_CONTACTS.instagramChat} icon="ri:instagram-line" label="Instagram" short="Instagram" hint="მიწერა" external />
                     <ContactTile href={MARTEO_CONTACTS.phoneHref} icon="solar:phone-calling-linear" label={MARTEO_CONTACTS.phone} short="დარეკვა" hint="დარეკვა" />
@@ -31,7 +32,7 @@ export default function ShopFooter() {
             </section>
 
             {/* გამყიდველებისთვის: ლაიმისფერი ბარათი, რომ შორიდან ჩანდეს. */}
-            <Link href="/register" className="group relative flex min-h-56 flex-col justify-between overflow-hidden rounded-3xl bg-[var(--shop-logo)] p-5 text-[var(--shop-on-primary)] sm:p-7 lg:col-span-5">
+            <Link href="/register" className="group relative flex min-h-48 flex-col justify-between overflow-hidden rounded-3xl bg-[var(--shop-logo)] p-5 text-[var(--shop-on-primary)] sm:p-6 lg:col-span-5">
                 <Icon icon="solar:shop-2-bold-duotone" aria-hidden="true"
                     className="pointer-events-none absolute -bottom-8 -right-6 h-48 w-48 opacity-15 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110 motion-reduce:transition-none" />
                 <p className="text-xs font-semibold uppercase tracking-wider opacity-70">გამყიდველებისთვის</p>
@@ -45,7 +46,7 @@ export default function ShopFooter() {
             </Link>
 
             {/* ამ გვერდთან დაკავშირებული მოქმედებები და საიტის პარამეტრები. */}
-            <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 lg:col-span-12">
+            <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-4 lg:col-span-12">
                 <div className="flex flex-wrap items-center gap-2">
                     <ShareButton />
                     <button type="button" onClick={openCookieSettings}
@@ -57,9 +58,11 @@ export default function ShopFooter() {
             </div>
         </div>
 
-        {/* დიდი ლოგო ქვედა კიდესთან ჩამოჭრილია; ზემოთ სოციალური ქსელები და წესები. */}
+        {/* ბოლო ბლოკი: სოციალური ქსელები და წესები, მათ უკან მთელ სიმაღლეზე — პროდუქტების ნახატი. ზემოთ თითქმის უჩინარია
+            (ტექსტი იკითხება) და ქვემოთ ნელ-ნელა მკვეთრდება. სიმაღლე ფიქსირებულია, რომ ტელეფონზე (სადაც ტექსტი
+            ბევრ ხაზზეა) ნახატი ტექსტის უმეტესობის უკან არ აიწიოს. */}
         <div className="relative overflow-hidden">
-            <div className="relative z-10 mx-auto flex max-w-7xl flex-col gap-5 px-4 pt-6 sm:px-6 md:flex-row md:items-end md:justify-between">
+            <div className="relative z-10 mx-auto flex max-w-7xl flex-col gap-5 px-4 pt-4 sm:px-6 md:flex-row md:items-end md:justify-between">
                 <ul className="flex gap-2" aria-label="სოციალური ქსელები">
                     {SOCIALS.map(social => <li key={social.label}>
                         <a href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label}
@@ -74,14 +77,12 @@ export default function ShopFooter() {
                     <Link href="/terms#delivery" className="transition hover:text-[var(--shop-logo)]">მიწოდება და დაბრუნება</Link>
                 </nav>
             </div>
-            <p className="relative z-10 mx-auto max-w-7xl px-4 pt-4 text-xs text-white/40 sm:px-6">
+            <p className="relative z-10 mx-auto max-w-7xl px-4 pt-3 text-xs text-white/40 sm:px-6">
                 © {new Date().getFullYear()} marteoShop · {MARTEO_CONTACTS.legalName} · {MARTEO_CONTACTS.address}
             </p>
-            <p aria-hidden="true"
-                className="pointer-events-none mt-2 select-none whitespace-nowrap text-center text-[clamp(3.5rem,17.5vw,15rem)] font-black leading-[0.8] tracking-tighter -mb-[0.12em] pb-[env(safe-area-inset-bottom)]">
-                <span className="bg-gradient-to-b from-white/20 to-white/0 bg-clip-text text-transparent">marteo</span>
-                <span className="bg-gradient-to-b from-[var(--shop-logo)] to-transparent bg-clip-text text-transparent opacity-60">Shop</span>
-            </p>
+            {/* ადგილი ნახატისთვის. დაბალია, რომ ლეპტოპზე ბოლომდე ჩასქროლვისას მთელი ფუტერი „ზემოთ ასვლის“ ღილაკიანად ეკრანზე ჩანდეს. */}
+            <div className="h-[clamp(5rem,10vw,9rem)] pb-[env(safe-area-inset-bottom)]" />
+            <ShopFooterArt className="absolute inset-x-0 bottom-0 h-[calc(clamp(5rem,10vw,9rem)+7rem)] [mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.08)_40%,rgba(0,0,0,0.6)_72%,black_100%)]" />
         </div>
     </footer>;
 }

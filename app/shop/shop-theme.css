@@ -207,14 +207,9 @@ body:has(.shop-theme) {
 .shop-card-photos { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .shop-card-photos::-webkit-scrollbar { display: none; }
 
-/* ჰერო-კარუსელის ჭრილის ჩაზნექილი კუთხეები (ShopHeroCarousel): კვადრატი გვერდის ფონის ფერით, რომელსაც
-   ზედა კუთხიდან მეოთხედი წრე აკლია — ასე ჰეროს კიდე ჭრილში რბილად ჩადის. */
-.hero-notch-corner {
-  position: absolute;
-  bottom: 0;
-  width: 20px;
-  height: 20px;
-  background: radial-gradient(circle at var(--notch-at), transparent 19.5px, var(--marteo-background) 20px);
+/* ჰერო-კარუსელის ჭრილის გვერდები (ShopHeroCarousel): S-მრუდი გვერდის ფონის ფერით (იგივე, რაც bg-background). */
+.hero-notch-slope {
+  fill: var(--marteo-background);
   pointer-events: none;
 }
 

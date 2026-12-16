@@ -23,7 +23,20 @@ export type StorefrontCard = {
     discount: { percent: number; upTo: boolean; oldPrice: string | null } | null;
     // მოკლე აღწერა ქარდზე (პირველი ~160 სიმბოლო).
     summary: string;
+    // მთავარი გვერდის რიგებისთვის: გამოქვეყნების დრო (ISO), რამდენმა მყიდველმა შეინახა, ჯამური დაუზიანებელი მარაგი.
+    publishedAt: string; likes: number; stockLeft: number;
 };
+
+/**
+ * მთავარი გვერდის რიგების დალაგება: new — ბოლოს გამოქვეყნებული; sale — უდიდესი ფასდაკლება (მხოლოდ ფასდაკლებული);
+ * liked — ყველაზე მეტჯერ შენახული (მხოლოდ ერთხელ მაინც შენახული); lowStock — ბოლო ცალები (ჯამში ≤ LOW_STOCK_MAX);
+ * mix — ყველა პროდუქტი არეულად, რიგი დღეში ერთხელ იცვლება (თბილისის დროით), რომ ერთ დღეს ერთნაირად ჩანდეს;
+ * forYou — როგორც mix, მაგრამ მყიდველის ინტერესებით (filters.interests): ~75% მისი კატეგორიებიდან, ~25% სხვებიდან.
+ */
+export type StorefrontOrder = "new" | "sale" | "liked" | "lowStock" | "mix" | "forYou";
+// forYou: ინტერესების წილი სიაში; დანარჩენი — სხვა კატეგორიები, რომ ახალიც „შემოიპაროს“.
+const INTEREST_SHARE = 0.75;
+export const LOW_STOCK_MAX = 3;
 export type Storefront = {
     items: StorefrontCard[]; total: number; currentPage: number; totalPages: number;
     // ხილული პროდუქტების რაოდენობა კატეგორიებში (ჯგუფიც და ქვეკატეგორიაც), ძებნის გათვალისწინებით.
@@ -64,6 +77,9 @@ export async function getStorefront(reader: Reader, filters: {
     excludeProductId?: string; excludeBusinessId?: string; limit?: number; preferCategory?: string;
     // ფასდაკლებების გვერდი (/shop?view=sale): მხოლოდ პროდუქტები, რომელთა მარაგის მქონე ვარიანტს ფასდაკლება აქვს.
     sale?: boolean;
+    order?: StorefrontOrder;
+    // forYou-სთვის: ქვეკატეგორია / ჯგუფი → წონა (lib/marteoshop/interests.ts). ცარიელი — უბრალოდ არეული.
+    interests?: Record<string, number>;
 }): Promise<Storefront> {
     const words = filters.q.slice(0, 150).split(/\s+/).filter(Boolean).slice(0, 8);
     const search = words.length
@@ -82,6 +98,17 @@ export async function getStorefront(reader: Reader, filters: {
     const excludeFilter = sql`${filters.excludeProductId ? sql`v.id <> ${filters.excludeProductId}` : sql`TRUE`}
         AND ${filters.excludeBusinessId ? sql`v."businessId" <> ${filters.excludeBusinessId}` : sql`TRUE`}`;
     const preferOrder = filters.preferCategory && SUB_KEYS.has(filters.preferCategory) ? sql`(category = ${filters.preferCategory}) DESC,` : empty;
+    const order = filters.order ?? "new";
+    const orderFilter = order === "sale" ? sql`v."onSale"`
+        : order === "liked" ? sql`v.likes > 0`
+        : order === "lowStock" ? sql`v."stockLeft" <= ${LOW_STOCK_MAX}`
+        : sql`TRUE`;
+    const orderBy = order === "sale" ? sql`"maxPercent" DESC,`
+        : order === "liked" ? sql`likes DESC,`
+        : order === "lowStock" ? sql`"stockLeft" ASC,`
+        : order === "mix" ? sql`md5(id || ${tbilisiDate()}::text),`
+        : order === "forYou" ? sql`pos,`
+        : empty;
 
     const [row] = await reader.$queryRaw<{ snapshot: Storefront }[]>(sql`
         WITH stock AS MATERIALIZED (
@@ -93,22 +120,27 @@ export async function getStorefront(reader: Reader, filters: {
         ), visible AS MATERIALIZED (
             SELECT sp.id, sp."businessId", sp.name, sp.category, left(sp.description, 160) summary, sp."publishedAt", b.name "businessName", b."logoUrl" "businessLogoUrl",
                 min(s.price) FILTER (WHERE s.good > 0) "minPrice", max(s.price) FILTER (WHERE s.good > 0) "maxPrice",
-                bool_or(s."oldPrice" IS NOT NULL AND s.good > 0) "onSale"
+                bool_or(s."oldPrice" IS NOT NULL AND s.good > 0) "onSale",
+                coalesce(max(round((1 - s.price / s."oldPrice") * 100)) FILTER (WHERE s.good > 0 AND s."oldPrice" > 0), 0)::int "maxPercent",
+                sum(s.good) FILTER (WHERE s.good > 0)::int "stockLeft",
+                (SELECT count(*)::int FROM "ShopFavorite" f WHERE f."shopProductId" = sp.id) likes
             FROM "ShopProduct" sp
             JOIN "Business" b ON b.id = sp."businessId"
             JOIN stock s ON s."shopProductId" = sp.id
             GROUP BY sp.id, b.id
             HAVING count(*) FILTER (WHERE s.good > 0) > 0
         ), searched AS (
-            SELECT v.* FROM visible v WHERE ${search} AND ${businessFilter} AND ${idFilter} AND ${excludeFilter} AND ${filters.sale ? sql`v."onSale"` : sql`TRUE`}
+            SELECT v.* FROM visible v WHERE ${search} AND ${businessFilter} AND ${idFilter} AND ${excludeFilter} AND ${filters.sale ? sql`v."onSale"` : sql`TRUE`} AND ${orderFilter}
         ), matching AS (
             SELECT v.* FROM searched v WHERE ${categoryFilter}
         ), pages AS (
             SELECT count(*)::int total, greatest(1, ceil(count(*) / ${pageSize}::numeric))::int "totalPages" FROM matching
         ), paging AS (
             SELECT *, least(${filters.page}::bigint, "totalPages")::int "currentPage" FROM pages
+        ), scored AS (
+            ${order === "forYou" ? forYouSql(filters.interests ?? {}) : sql`SELECT m.*, 0::float8 pos FROM matching m`}
         ), page_rows AS (
-            SELECT *, row_number() OVER (ORDER BY ${preferOrder} "publishedAt" DESC, id) rank FROM matching
+            SELECT *, row_number() OVER (ORDER BY ${preferOrder} ${orderBy} "publishedAt" DESC, id) rank FROM scored
             ORDER BY rank
             LIMIT ${pageSize} OFFSET (SELECT ("currentPage" - 1) * ${pageSize} FROM paging)
         ), counts AS (
@@ -121,6 +153,7 @@ export async function getStorefront(reader: Reader, filters: {
             'counts', coalesce((SELECT jsonb_object_agg(key, n) FROM counts), '{}'::jsonb),
             'items', coalesce((SELECT jsonb_agg(jsonb_build_object(
                 'id', r.id, 'name', r.name, 'category', r.category, 'summary', r.summary,
+                'publishedAt', r."publishedAt" AT TIME ZONE 'UTC', 'likes', r.likes, 'stockLeft', r."stockLeft",
                 'businessName', r."businessName", 'businessLogoUrl', r."businessLogoUrl",
                 'minPrice', r."minPrice"::text, 'maxPrice', r."maxPrice"::text,
                 -- ქარდის ფოტოები: პირველი ფერი, რომელსაც მარაგი აქვს — მისი პირველი 5 ფოტო (ქარდზე გადასაფურცლად; დანარჩენი პროდუქტის გვერდზეა).
@@ -151,6 +184,26 @@ export async function getStorefront(reader: Reader, filters: {
     }
     return row.snapshot;
 }
+
+/**
+ * forYou-ს ადგილი სიაში (pos). w — პროდუქტის კატეგორიის წონა (ქვეკატეგორია + ჯგუფი), r — დღის შემთხვევითი რიცხვი (0..1).
+ * ინტერესის პროდუქტები ერთმანეთში წონით შემთხვევითად ლაგდება (-ln(r)/w: მეტი წონა — უფრო ხშირად წინ, მაგრამ არა ყოველთვის),
+ * დანარჩენები — უბრალოდ შემთხვევითად. მერე ორი სია ერევა: ყოველ ~4 ადგილზე 3 ინტერესიდანაა, 1 — სხვა კატეგორიიდან (პირველი სხვა — მე-3 ადგილზე).
+ * რომელიმე სია თუ ამოიწურა, მეორე უბრალოდ გრძელდება. დღის განმავლობაში რიგი იგივეა — ულუფები ერთმანეთს არ იმეორებს.
+ */
+function forYouSql(interests: Record<string, number>) {
+    const weights = JSON.stringify(interests);
+    return sql`SELECT t.*, CASE WHEN t.w > 0 THEN (t.n - 1) / ${INTEREST_SHARE}::float8
+            ELSE (t.n - 1) / ${1 - INTEREST_SHARE}::float8 + 2.5 END pos
+        FROM (SELECT x.*, row_number() OVER (PARTITION BY x.w > 0 ORDER BY CASE WHEN x.w > 0 THEN -ln(x.r) / x.w ELSE x.r END, x.id) n
+            FROM (SELECT m.*,
+                coalesce((${weights}::jsonb ->> m.category)::float8, 0) + coalesce((${weights}::jsonb ->> split_part(m.category, '/', 1))::float8, 0) w,
+                (('x' || substr(md5(m.id || ${tbilisiDate()}::text), 1, 8))::bit(32)::bigint + 1) / 4294967297.0 r
+            FROM matching m) x) t`;
+}
+
+// დღევანდელი თარიღი თბილისის დროით (2026-12-17) — „mix“ დალაგების თესლი.
+const tbilisiDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tbilisi" }).format(new Date());
 
 /** ფასდაკლების პროცენტი ქარდისთვის / პროდუქტის გვერდისთვის, მთელ რიცხვამდე დამრგვალებული. */
 export function discountPercent(price: string, oldPrice: string) {

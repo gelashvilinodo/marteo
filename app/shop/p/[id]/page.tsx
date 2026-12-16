@@ -6,6 +6,7 @@ import { getShopProductPage } from "@/lib/marteoshop/product-page";
 import ShopBreadcrumbLine, { type ShopCrumb } from "@/components/shop/ShopBreadcrumbLine";
 import ShopProductView from "@/components/shop/ShopProductView";
 import ShopRelatedRow from "@/components/shop/ShopRelatedRow";
+import ShopViewTracker from "@/components/shop/ShopViewTracker";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,8 @@ export default async function MarteoShopProductPage({ params }: { params: Promis
         <ShopBreadcrumbLine items={crumbs} />
         <main className="mx-auto max-w-7xl px-4 pb-16 pt-4 sm:px-6 lg:pt-5">
             <ShopProductView product={product} categoryLabel={sub?.label ?? group?.label ?? null} />
+            {/* ნანახი კატეგორია „ყველა პროდუქტის“ დალაგებისთვის (ინტერესები). */}
+            <ShopViewTracker category={product.category} />
 
             {/* ქვედა ზოლები (მაქს. 10 პროდუქტი თითოში) მხოლოდ მაშინ იტვირთება, როცა მათამდე ჩამოსქროლავენ. */}
             <ShopRelatedRow productId={product.id} kind="shop" title="ამავე მაღაზიიდან" />

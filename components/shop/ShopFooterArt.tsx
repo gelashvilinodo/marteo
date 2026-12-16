@@ -102,9 +102,10 @@ const PLACED = (() => {
     return out;
 })();
 
-export default function ShopFooterArt() {
-    // ზედა კიდე ქრება ფონში (ჰორიზონტის მსგავსად); სიგანეზე ზოლი ცენტრიდან ჩამოიჭრება, სიმაღლე ეკრანს მიჰყვება.
-    return <div aria-hidden="true" className="pointer-events-none h-[clamp(210px,30vw,440px)] w-full select-none overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_45%)]">
+// className — ზომა და გაქრობა (mask); ნაგულისხმევად: ზოლი, რომლის ზედა კიდე ფონში ქრება (ჰორიზონტის მსგავსად).
+// სიგანეზე ზოლი ცენტრიდან ჩამოიჭრება, ქვედა კიდეზე დგას.
+export default function ShopFooterArt({ className = "h-[clamp(210px,30vw,440px)] w-full [mask-image:linear-gradient(to_bottom,transparent,black_45%)]" }: { className?: string }) {
+    return <div aria-hidden="true" className={`pointer-events-none select-none overflow-hidden ${className}`}>
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="xMidYMax slice" className="h-full w-full [&_*]:[vector-effect:non-scaling-stroke]"
             fill="none" stroke="var(--shop-logo)" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
             {PLACED.map((placed, index) => <g key={index}

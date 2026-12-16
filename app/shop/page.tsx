@@ -6,6 +6,7 @@ import { getShopNewYearSeason } from "@/lib/seasonal/new-year";
 import ShopInfoLine from "@/components/shop/ShopInfoLine";
 import ShopHeroCarousel from "@/components/shop/ShopHeroCarousel";
 import ShopDirectory from "@/components/shop/ShopDirectory";
+import ShopHomeRows from "@/components/shop/home/ShopHomeRows";
 import StorefrontBrowser, { type StorefrontSearchParams } from "@/components/shop/StorefrontBrowser";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,8 @@ export default async function MarteoShopLandingPage({ searchParams }: { searchPa
             newYear={season} />
         {directory
             ? <ShopDirectory shops={directory} />
-            : <StorefrontBrowser basePath="/shop" searchParams={params} allHeading="ყველა პროდუქტი" />}
+            : <StorefrontBrowser basePath="/shop" searchParams={params} allHeading="ყველა პროდუქტი"
+                intro={<ShopHomeRows />} />}
     </>;
 }
 

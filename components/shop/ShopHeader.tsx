@@ -10,7 +10,8 @@ import { useShopBag } from "@/components/shop/ShopBag";
 import { SHOP_CATEGORIES } from "@/lib/marteoshop/categories";
 import { SHOP_NAV, parseShopView } from "@/lib/marteoshop/nav";
 
-const iconButton = "flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl transition hover:bg-white/10 motion-reduce:transition-none";
+// 360px-ზე ვიწრო ტელეფონზე (მაგ. iPhone SE) ღილაკები და ლოგო ცოტა პატარაა, რომ პროფილის ღილაკი ეკრანს არ გასცდეს.
+const iconButton = "flex h-10 w-10 max-[359px]:w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl transition hover:bg-white/10 motion-reduce:transition-none";
 
 const CATEGORY_KEYS = new Set(SHOP_CATEGORIES.flatMap(group => [group.key, ...group.children.map(child => child.key)]));
 
@@ -67,14 +68,14 @@ export function ShopHeaderView({ menuBase = "/shop", q = "", category = "", view
     }, [searchOpen, menuOpen]);
 
     return <header className="relative z-30 shrink-0 bg-[var(--shop-header-bg,var(--color-surface))] text-[var(--shop-header-fg,var(--color-text-primary))]">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-1 px-2 sm:gap-2 sm:px-4">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-1 px-2 max-[359px]:gap-0.5 max-[359px]:px-1.5 sm:gap-2 sm:px-4">
             <button type="button" onClick={() => { setSearchOpen(false); setMenuOpen(open => !open); }} aria-label={menuOpen ? "კატეგორიების დახურვა" : "კატეგორიები"} aria-expanded={menuOpen}
                 aria-controls="shop-category-drawer"
                 className={`${iconButton} ${menuOpen ? "bg-[var(--shop-logo)] text-[var(--shop-on-primary)] hover:bg-[var(--shop-logo)]" : ""}`}>
                 <Icon icon={menuOpen ? "solar:close-circle-linear" : "solar:hamburger-menu-linear"} className="h-6 w-6" aria-hidden="true" />
             </button>
             {/* სატესტო ლოგო, სანამ ნამდვილი გვექნება. */}
-            <Link href="/shop" onClick={() => setMenuOpen(false)} className="shrink-0 px-1 text-xl font-bold tracking-tight">marteo<span className="text-[var(--shop-logo,var(--color-accent))]">Shop</span></Link>
+            <Link href="/shop" onClick={() => setMenuOpen(false)} className="shrink-0 px-1 text-xl font-bold max-[359px]:text-lg tracking-tight">marteo<span className="text-[var(--shop-logo,var(--color-accent))]">Shop</span></Link>
 
             <nav aria-label="მაღაზიის ნავიგაცია" className="mx-auto hidden lg:block">
                 <ul className="flex items-center gap-4 xl:gap-8">

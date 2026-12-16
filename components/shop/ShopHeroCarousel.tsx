@@ -95,7 +95,7 @@ export default function ShopHeroCarousel(props: ShopHeroProps) {
 
     if (!count) return null;
 
-    return <section aria-roledescription="carousel" aria-label="marteoShop სიახლეები" className="mx-auto w-[98%] pt-4 sm:pt-6"
+    return <section aria-roledescription="carousel" aria-label="marteoShop სიახლეები" className="relative mx-auto w-[98%] pt-4 sm:pt-6"
         onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
         <div className="relative overflow-hidden rounded-[22px] sm:rounded-[30px]"
@@ -124,20 +124,6 @@ export default function ShopHeroCarousel(props: ShopHeroProps) {
                 {count > 1 && <div aria-hidden="true" inert className="w-full shrink-0" style={{ visibility: pos === count || moving ? "visible" : "hidden" }}>{slides[0].node}</div>}
             </div>
 
-            {/* წერტილები ჰეროში „ამოჭრილ“ ადგილას, ქვემოთ შუაში: ბლოკს გვერდის ფონის ფერი აქვს, ამიტომ ჰერო თითქოს
-                შუაში შეღუნულია; გვერდებზე ჩაზნექილი მომრგვალებები (radial-gradient) ჭრილს რბილად აერთებს ჰეროს კიდესთან. */}
-            {count > 1 && <div className="absolute bottom-0 left-1/2 z-[2] flex h-9 -translate-x-1/2 items-center rounded-t-[18px] bg-background px-3 pt-0.5 sm:h-11 sm:rounded-t-[22px] sm:px-4">
-                <span aria-hidden="true" className="hero-notch-corner -left-5 [--notch-at:0_0]" />
-                <span aria-hidden="true" className="hero-notch-corner -right-5 [--notch-at:100%_0]" />
-                <div className="flex items-center gap-1">
-                    {slides.map((slide, i) => <button key={slide.key} type="button" onClick={() => goTo(i)}
-                        aria-label={`სლაიდი ${i + 1}`} aria-current={i === index || undefined}
-                        className="flex h-8 items-center px-0.5">
-                        <span className={`block h-2 rounded-full transition-all sm:h-2.5 ${i === index ? "w-6 bg-[#0f1c2e] dark:bg-[#c4f000] sm:w-8" : "w-2 bg-text-secondary/40 hover:bg-text-secondary sm:w-2.5"}`} />
-                    </button>)}
-                </div>
-            </div>}
-
             {/* დესკტოპზე ისრები სლაიდზე, მარცხნივ და მარჯვნივ შუაში (ტელეფონზე თითით გადაისმება). */}
             {count > 1 && <>
                 <button type="button" onClick={prev} aria-label="წინა სლაიდი" className={`${arrowClass} left-3 lg:left-4`}>
@@ -148,6 +134,21 @@ export default function ShopHeroCarousel(props: ShopHeroProps) {
                 </button>
             </>}
         </div>
+
+        {/* წერტილები ჰეროში „ამოჭრილ“ დაბალ ადგილას, ქვემოთ შუაში: წერტილების ქვედა ხაზი ჰეროს ქვედა კიდეზეა; ჭრილი overflow-hidden ბლოკის გარეთაა
+            და 2px-ით ქვემოთ გადის, რომ მომრგვალებული კიდის ანტიალიასინგმა სლაიდის ზოლი ჭრილის ქვეშ არ აჩვენოს.
+            ჭრილს გვერდის ფონის ფერი აქვს; გვერდებზე S-მრუდი (SVG) კიდიდან რბილად და ადრე იწყებს აწევას. */}
+        {count > 1 && <div className="absolute -bottom-0.5 left-1/2 z-[2] flex -translate-x-1/2 items-end">
+            <NotchSlope />
+            <div className="flex h-[20px] items-end gap-1 bg-background px-1 pb-0.5 sm:h-[24px] sm:px-2">
+                {slides.map((slide, i) => <button key={slide.key} type="button" onClick={() => goTo(i)}
+                    aria-label={`სლაიდი ${i + 1}`} aria-current={i === index || undefined}
+                    className="flex h-7 items-end px-0.5">
+                    <span className={`block h-2 rounded-full transition-all sm:h-2.5 ${i === index ? "w-6 bg-[#0f1c2e] dark:bg-[#c4f000] sm:w-8" : "w-2 bg-text-secondary/40 hover:bg-text-secondary sm:w-2.5"}`} />
+                </button>)}
+            </div>
+            <NotchSlope flip />
+        </div>}
     </section>;
 }
 
@@ -232,4 +233,12 @@ function Slide({ tone, eyebrow, title, text, cta, icon, decor, extra }: {
             </Link>}
         </div>
     </div>;
+}
+
+/** ჭრილის ერთი გვერდი: ჰეროს კიდიდან ჭრილის სიმაღლემდე რბილი S-მრუდი (ქვემოთაც და ზემოთაც ჰორიზონტალურად ერთდება). */
+function NotchSlope({ flip = false }: { flip?: boolean }) {
+    return <svg aria-hidden="true" viewBox="0 0 40 22" preserveAspectRatio="none"
+        className={`hero-notch-slope -mx-px block h-[20px] w-8 sm:h-[24px] sm:w-11 ${flip ? "-scale-x-100" : ""}`}>
+        <path d="M0 22 C18 22 20 0 40 0 L40 22 Z" />
+    </svg>;
 }

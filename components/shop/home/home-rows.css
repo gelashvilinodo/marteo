@@ -1,0 +1,84 @@
+/* მთავარი გვერდის რიგების შესავალი ბარათების ანიმაციები (ShopHomeRows). */
+
+/* პოპულარული: „ეკვალაიზერის“ სვეტები იზრდება და იკლებს. */
+@keyframes shop-eq {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.shop-eq-bar { transform-origin: bottom; animation: shop-eq 1.4s ease-in-out infinite; }
+
+/* პოპულარული: გულები სვეტებიდან ამოდის და ქრება. */
+@keyframes shop-heart-rise {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-72px) scale(1.1); opacity: 0; }
+}
+.shop-heart-rise { animation: shop-heart-rise 2.6s ease-out infinite; }
+
+/* ახალი დამატებული: ვარსკვლავები ციმციმებს და ბრუნავს. */
+@keyframes shop-twinkle {
+  0%, 100% { transform: scale(0.4) rotate(0deg); opacity: 0.3; }
+  50% { transform: scale(1) rotate(45deg); opacity: 1; }
+}
+.shop-twinkle { animation: shop-twinkle 2s ease-in-out infinite; }
+
+/* ახალი დამატებული: ყუთი ოდნავ ხტება. */
+@keyframes shop-pop {
+  0%, 70%, 100% { transform: translateY(0) rotate(0deg); }
+  80% { transform: translateY(-6px) rotate(-6deg); }
+  90% { transform: translateY(0) rotate(4deg); }
+}
+.shop-pop { animation: shop-pop 3s ease-in-out infinite; }
+
+/* მაღაზიები: ლოგოები ნელა ირხევა. */
+@keyframes shop-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.shop-bob { animation: shop-bob 3s ease-in-out infinite; }
+
+/* ბოლო ერთეულები: ქვიშის საათი — ზედა ქვიშა იცლება, ქვედა ივსება, ნაკადი ცვივა; ბოლოს საათი ტრიალდება და ყველაფერი თავიდან.
+   180°-ით შემობრუნებისას სავსე ქვედა ნაწილი ზემოთ ხვდება, ამიტომ ციკლი შეუმჩნევლად მეორდება. */
+@keyframes shop-hourglass-flip { 0%, 80% { transform: rotate(0deg); } 100% { transform: rotate(180deg); } }
+@keyframes shop-sand-top { 0% { transform: scaleY(1); } 78%, 100% { transform: scaleY(0); } }
+@keyframes shop-sand-bottom { 0% { transform: scaleY(0); } 78%, 100% { transform: scaleY(1); } }
+@keyframes shop-sand-stream { 0%, 74% { opacity: 1; } 78%, 100% { opacity: 0; } }
+@keyframes shop-sand-fall { to { stroke-dashoffset: -12; } }
+.shop-hourglass { transform-origin: center; animation: shop-hourglass-flip 5s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+.shop-sand-top, .shop-sand-bottom { transform-box: fill-box; transform-origin: bottom; }
+.shop-sand-top { animation: shop-sand-top 5s linear infinite; }
+.shop-sand-bottom { animation: shop-sand-bottom 5s linear infinite; }
+.shop-sand-stream { animation: shop-sand-stream 5s linear infinite, shop-sand-fall 0.5s linear infinite; }
+
+/* ყველა პროდუქტი: ბადის ფილები დიაგონალური ტალღით პატარავდება და ბრუნდება. */
+@keyframes shop-tile {
+  0%, 60%, 100% { transform: scale(1); opacity: 1; }
+  30% { transform: scale(0.55); opacity: 0.45; }
+}
+.shop-tile { animation: shop-tile 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-tile,
+  .shop-eq-bar, .shop-heart-rise, .shop-twinkle, .shop-pop, .shop-bob,
+  .shop-hourglass, .shop-sand-top, .shop-sand-bottom, .shop-sand-stream { animation: none; }
+  .shop-sand-top { transform: scaleY(0.6); }
+  .shop-sand-bottom { transform: scaleY(0.4); }
+}
+
+/* რიგის ზოლი ეკრანის კიდიდან კიდემდე: ქარდები გვერდის სვეტის მარცხენა კიდეზე იწყება (და სქროლის შემდეგ იქვე ჩერდება),
+   მაგრამ გადასქროლვისას ეკრანის კიდემდე მიდის და იქ ქრება. --bleed = მანძილი ეკრანის კიდიდან გვერდის სვეტამდე
+   (max-w-7xl = 80rem, გვერდის დაშორება px-4 / sm:px-6). */
+.shop-row-bleed {
+  --bleed: calc(max(0px, (100vw - 80rem) / 2) + 1rem);
+  margin-inline: calc(-1 * var(--bleed));
+  padding-inline: var(--bleed);
+  scroll-padding-inline: var(--bleed);
+}
+@media (min-width: 640px) {
+  .shop-row-bleed { --bleed: calc(max(0px, (100vw - 80rem) / 2) + 1.5rem); }
+}
+
+/* რიგის ისრები (დიდ ეკრანზე) ეკრანის კიდეებთან: ზოლის სვეტიდან გარეთ, ეკრანის კიდიდან 1.25rem-ზე.
+   max(0px, (100vw - 80rem) / 2) + 1.5rem = მანძილი ეკრანის კიდიდან გვერდის სვეტამდე (როგორც --bleed). */
+.shop-row-arrow-start { left: calc(-1 * max(0px, (100vw - 80rem) / 2) - 0.25rem); }
+.shop-row-arrow-end { right: calc(-1 * max(0px, (100vw - 80rem) / 2) - 0.25rem); }

@@ -257,7 +257,7 @@ export function ShopAccountButton() {
         return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
     }, [open]);
 
-    const base = "ml-1 flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--shop-logo)] text-sm font-semibold text-[var(--shop-on-primary)] transition hover:brightness-95 motion-reduce:transition-none sm:ml-2 sm:h-11";
+    const base = "ml-1 flex h-10 w-10 max-[359px]:ml-0.5 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--shop-logo)] text-sm font-semibold text-[var(--shop-on-primary)] transition hover:brightness-95 motion-reduce:transition-none sm:ml-2 sm:h-11";
 
     if (!customer) return <button type="button" onClick={() => openLogin(null)} aria-label="შესვლა" className={`${base} sm:w-auto sm:px-4`}>
         <Icon icon="solar:user-rounded-linear" className="h-5 w-5" aria-hidden="true" />
@@ -268,7 +268,7 @@ export function ShopAccountButton() {
         <button type="button" onClick={() => setOpen(value => !value)} aria-label="ჩემი ანგარიში" aria-expanded={open} aria-haspopup="menu"
             className={customer.avatarUrl && !photoFailed
                 // Google-ის ფოტო: მრგვალი, ლაიმისფერი ჩარჩოთი.
-                ? "ml-1 flex h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-[var(--shop-logo)] transition hover:brightness-110 motion-reduce:transition-none sm:ml-2 sm:h-11 sm:w-11"
+                ? "ml-1 flex h-10 w-10 max-[359px]:ml-0.5 shrink-0 overflow-hidden rounded-full border-2 border-[var(--shop-logo)] transition hover:brightness-110 motion-reduce:transition-none sm:ml-2 sm:h-11 sm:w-11"
                 : `${base} sm:w-11 text-sm`}>
             {customer.avatarUrl && !photoFailed
                 // eslint-disable-next-line @next/next/no-img-element -- Google-ის პატარა ფოტო, next/image-ის ოპტიმიზაცია აქ არ სჭირდება
