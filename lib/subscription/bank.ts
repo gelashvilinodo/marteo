@@ -28,7 +28,7 @@ const TX_OPTIONS = { maxWait: 10_000, timeout: 30_000 };
 const CALLBACK_RECHECK_MS = [2_000, 4_000];
 const REFUND_STATUSES = new Set(["refund_requested", "refunded", "refunded_partially"]);
 
-// Apple Pay / Google Pay: ბანკი თანხას მაშინვე ჩამოჭრის, მაგრამ გადახდა ~15 წუთი "processing"-შია.
+// ბანკმა თანხა შეიძლება უკვე ჩამოჭრა, მაგრამ გადახდა ჯერ "processing"-შია.
 // ამ დროს ახალი გადახდა ორჯერ ჩამოჭრიდა თანხას, ამიტომ ასეთ გადახდას ვპოულობთ (ჯერ ბანკს ვეკითხებით).
 const PROCESSING_WINDOW_MS = 30 * 60_000;
 export async function findProcessingCheckout(prisma: PrismaClient, businessId: string) {
@@ -56,7 +56,7 @@ export async function startCheckout(prisma: PrismaClient, userId: string, busine
     if (quote.kind === "downgrade") throw new PlanActionError("დაბალ გეგმაზე გადასვლას გადახდა არ სჭირდება.", 409);
     if (quote.amountDue <= 0) throw new PlanActionError("გადასახდელი თანხა არასწორია.", 409);
     if (await findProcessingCheckout(prisma, businessId)) {
-        throw new PlanActionError("წინა გადახდა ჯერ მუშავდება. გეგმა მისი დადასტურებისთანავე ჩაირთვება (შეიძლება დაახლოებით 15 წუთი დასჭირდეს). ხელახლა გადახდა საჭირო არ არის.", 409);
+        throw new PlanActionError("წინა გადახდა ჯერ მოწმდება. გეგმა მისი დადასტურებისთანავე ჩაირთვება. ხელახლა გადახდა საჭირო არ არის.", 409);
     }
     const business = await prisma.business.findUnique({ where: { id: businessId }, select: { name: true } });
     const row = await prisma.bankPayment.create({
