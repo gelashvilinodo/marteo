@@ -2,11 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Icon } from "@iconify/react";
 
 export type ShopCustomerInfo = { email: string; name: string | null; avatarUrl: string | null };
 /** რატომ გაიხსნა შესვლის ფანჯარა: ჰედერის ღილაკიდან (null) ტექსტი არ ჩანს, შენახვაზე / კალათაზე — ახსნა. */
-export type ShopLoginReason = "favorite" | "cart" | null;
+export type ShopLoginReason = "favorite" | "cart" | "buy" | "orders" | null;
 
 type ShopAuthValue = {
     customer: ShopCustomerInfo | null;
@@ -27,6 +28,8 @@ export function useShopAuth() {
 const REASONS = {
     favorite: { icon: "solar:heart-bold", title: "შესანახად შედით ანგარიშზე" },
     cart: { icon: "solar:cart-large-2-bold", title: "კალათაში დასამატებლად შედით ანგარიშზე" },
+    buy: { icon: "solar:bag-check-bold", title: "საყიდლად შედით ანგარიშზე" },
+    orders: { icon: "solar:bag-check-bold", title: "შეკვეთების სანახავად შედით ანგარიშზე" },
 } as const;
 
 const GOOGLE_FAILED = "Google-ით შესვლა ვერ მოხერხდა. სცადეთ ხელახლა ან გამოიყენეთ ელფოსტა.";
@@ -280,6 +283,10 @@ export function ShopAccountButton() {
                 {customer.name && <p className="truncate font-semibold">{customer.name}</p>}
                 <p className="truncate text-sm text-text-secondary">{customer.email}</p>
             </div>
+            <Link href="/shop/orders" role="menuitem" onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium transition hover:bg-primary hover:text-[var(--shop-on-primary,#fff)]">
+                <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />ჩემი შეკვეთები
+            </Link>
             <button type="button" role="menuitem" onClick={() => { setOpen(false); void logout(); }}
                 className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium transition hover:bg-primary hover:text-[var(--shop-on-primary,#fff)]">
                 <Icon icon="solar:logout-2-linear" className="h-5 w-5" aria-hidden="true" />გასვლა

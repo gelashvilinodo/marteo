@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import type { ShopCartLine, ShopCartShop } from "@/lib/marteoshop/bag";
-import { SHOP_DELIVERY_ZONES, isShopDeliveryZone, quoteShopDelivery, type ShopDeliveryZone } from "@/lib/marteoshop/delivery";
+import { SHOP_DELIVERY_ZONES, isShopDeliveryZone, quoteShopDelivery } from "@/lib/marteoshop/delivery";
+import { useDeliveryZone, writeDeliveryZone as writeZone, deliveryZoneLabel as zoneLabel } from "@/components/shop/useDeliveryZone";
 import CartShopDelivery from "@/components/shop/CartShopDelivery";
 import { useShopBag } from "@/components/shop/ShopBag";
 import ShopEmptyState from "@/components/shop/ShopEmptyState";
@@ -17,23 +18,6 @@ import CartInfoLine from "@/components/shop/CartInfoLine";
 type Row = { key: string; line: ShopCartLine };
 
 const toRows = (lines: ShopCartLine[]): Row[] => lines.map(line => ({ key: line.variantId, line }));
-
-// მიწოდების ადგილი ბრაუზერში ინახება (შემდეგ ვიზიტზეც ის რჩება). useSyncExternalStore — სერვერზე null, ბრაუზერში შენახული.
-const ZONE_KEY = "shop-delivery-zone";
-const zoneListeners = new Set<() => void>();
-const subscribeZone = (listener: () => void) => {
-    zoneListeners.add(listener);
-    window.addEventListener("storage", listener);
-    return () => { zoneListeners.delete(listener); window.removeEventListener("storage", listener); };
-};
-const readZone = (): ShopDeliveryZone | null => {
-    try { const value = localStorage.getItem(ZONE_KEY); return isShopDeliveryZone(value) ? value : null; } catch { return null; }
-};
-const writeZone = (zone: ShopDeliveryZone | null) => {
-    try { if (zone) localStorage.setItem(ZONE_KEY, zone); else localStorage.removeItem(ZONE_KEY); } catch { /* პირადი რეჟიმი */ }
-    zoneListeners.forEach(listener => listener());
-};
-const zoneLabel = (zone: ShopDeliveryZone | null) => zone ? SHOP_DELIVERY_ZONES.find(item => item.value === zone)?.label ?? null : null;
 
 /**
  * კალათის გვერდი: ლაიმისფერი ზოლი, სათაური, ქარდები და შეჯამება.
@@ -53,7 +37,7 @@ export default function ShopCartView({ lines, shops }: { lines: ShopCartLine[]; 
         setRows(toRows(lines));
     }, [lines]);
 
-    const zone = useSyncExternalStore(subscribeZone, readZone, () => null);
+    const zone = useDeliveryZone();
 
     const inCart = (row: Row) => (cart[row.line.variantId] ?? 0) > 0;
     const shown = rows.filter(row => inCart(row) || leaving.has(row.key));
@@ -181,11 +165,14 @@ export default function ShopCartView({ lines, shops }: { lines: ShopCartLine[]; 
                         {blocked > 0 && <p className="text-xs text-danger">{blocked === 1 ? "ერთი მაღაზია" : `${blocked} მაღაზია`} ამ ადგილზე ვერ აგზავნის — იხ. კალათაში.</p>}
                         <div className="flex justify-between border-t border-border pt-3 text-base font-bold"><dt>ჯამი</dt><dd><AnimatedPrice value={total} origin="right" /></dd></div>
                     </dl>
-                    {/* შეკვეთის გაფორმება შემდეგი ეტაპია — ღილაკი ჯერ არ მუშაობს. */}
-                    <button type="button" disabled
-                        className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-[var(--shop-on-primary,#fff)] disabled:cursor-not-allowed disabled:opacity-60">
-                        <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />შეკვეთის გაფორმება
-                    </button>
+                    {/* ყიდვის გვერდი: იქ ივსება მყიდველის ინფორმაცია და ხდება გადახდა. */}
+                    {units > 0
+                        ? <Link href="/shop/buy" className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-[var(--shop-on-primary,#fff)] transition hover:bg-primary-hover">
+                            <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />ყიდვა
+                        </Link>
+                        : <button type="button" disabled className="mt-5 flex h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-primary font-semibold text-[var(--shop-on-primary,#fff)] opacity-60">
+                            <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />ყიდვა
+                        </button>}
                 </aside>
             </div>
 
@@ -197,10 +184,13 @@ export default function ShopCartView({ lines, shops }: { lines: ShopCartLine[]; 
                     </span>
                     <AnimatedPrice value={total} className="min-w-0 flex-1 truncate text-xl font-bold text-[var(--shop-price,var(--color-text-primary))]" />
                     <span className="sr-only">— ჯამი, {units} ერთეული{deliveryKnown ? ", მიწოდების ჩათვლით" : ", მიწოდების გარეშე"}</span>
-                    <button type="button" disabled
-                        className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--shop-logo)] px-6 font-bold text-[var(--shop-on-primary)] disabled:cursor-not-allowed disabled:opacity-60">
-                        <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />ყიდვა
-                    </button>
+                    {units > 0
+                        ? <Link href="/shop/buy" className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--shop-logo)] px-6 font-bold text-[var(--shop-on-primary)] transition active:scale-95">
+                            <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />ყიდვა
+                        </Link>
+                        : <button type="button" disabled className="flex h-11 shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-full bg-[var(--shop-logo)] px-6 font-bold text-[var(--shop-on-primary)] opacity-60">
+                            <Icon icon="solar:bag-check-linear" className="h-5 w-5" aria-hidden="true" />ყიდვა
+                        </button>}
                 </div>
             </div>
         </main>

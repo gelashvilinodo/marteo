@@ -24,6 +24,7 @@ import {
 import { findActiveMembership } from "@/lib/auth/active-business";
 import { readUsagePeriod, requireFeature } from "@/lib/subscription/limits";
 import { queueShippedSms } from "@/lib/sms/order-sms";
+import { queueShopConfirmedEmail } from "@/lib/marteoshop/buyer-email";
 import { earlyShipQuestion, shipDayFromDb, shipDayToDb, shipSchedule, tbilisiToday } from "./scheduled-ship";
 
 export type MutationKind =
@@ -35,7 +36,8 @@ export type MutationKind =
     | "exchange"
     | "refund"
     | "resolve-payment"
-    | "cancel-deletion";
+    | "cancel-deletion"
+    | "shop-confirm";
 function fail(message: string, status = 400): never { throw new OrderValidationError(message, status); }
 function object(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== "object" || Array.isArray(value)) fail("მონაცემების ფორმატი არასწორია.");
@@ -63,6 +65,8 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
         const businessId = membership.businessId;
         // „გაგზავნილზე“ გადასვლისას მომხმარებელს SMS ეგზავნება, ოღონდ ტრანზაქციის დასრულების შემდეგ.
         let shipped = false;
+        // marteoShop-ის ყიდვა, რომლის მდგომარეობაც შეიძლება შეიცვალა (დადასტურება / გაუქმება / წაშლა): მყიდველს „დადასტურდა“ ეგზავნება, თუ ყველა მზადაა.
+        let shopPurchaseId: string | null = null;
         const outcome = await prisma.$transaction(async tx => {
             await tx.$queryRaw`SELECT "id" FROM "Business" WHERE "id"=${businessId} FOR UPDATE`;
             const order = await tx.order.findFirst({ where: { id: orderId, businessId }, include: orderWithStock }).then(numericQuantities);
@@ -125,6 +129,7 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
 
                 changed = true;
             } else if (kind === "edit") {
+                if (order.shopOrderId) fail("marteoShop-იდან შემოსული შეკვეთის რედაქტირება შეუძლებელია.", 409);
                 if (order.status === "COMPLETED" || order.status === "RETURNED") {
                     fail("ამ შეკვეთაზე გამოიყენეთ გადაცვლის შესაბამისი მოქმედება.", 409);
                 }
@@ -349,6 +354,10 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
             } else if (kind === "status") {
                 const next = state(body.status);
                 assertTransition(order.status, next, body.confirmCompleted);
+                // marteoShop-ის შეკვეთა: გაგზავნა / დასრულება მხოლოდ მაღაზიის დადასტურების შემდეგ (გაუქმება — ნებისმიერ დროს).
+                if ((next === "SHIPPED" || next === "COMPLETED") && order.shopOrderId && !order.shopConfirmedAt) {
+                    fail("ეს marteoShop-ის შეკვეთაა: ჯერ დაადასტურეთ.", 409);
+                }
                 if ((next === "SHIPPED" || next === "COMPLETED") && body.confirmEarlyShip !== true &&
                     shipSchedule(shipDayFromDb(order.scheduledShipDate), order.status) === "future") {
                     fail(earlyShipQuestion([shipDayFromDb(order.scheduledShipDate)!]), 409);
@@ -632,6 +641,14 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
                     changed = true;
                 }
 
+            } else if (kind === "shop-confirm") {
+                // marteoShop-ის შეკვეთის დადასტურება: მყიდველი ხედავს, რომ მაღაზიამ შეკვეთა მიიღო. მეორედ დადასტურება არაფერს ცვლის.
+                if (!order.shopOrderId) fail("ეს შეკვეთა marteoShop-იდან არ არის.", 409);
+                if (order.status !== "PROCESSING") fail("დადასტურება მხოლოდ „მუშავდება“ სტატუსის შეკვეთაზეა შესაძლებელი.", 409);
+                if (!order.shopConfirmedAt) {
+                    await tx.order.update({ where: { id: orderId }, data: { shopConfirmedAt: new Date(), invoiceVersion: { increment: 1 } } });
+                    changed = true;
+                }
             } else if (kind === "cancel-deletion") {
                 if (body.confirmCancelDeletion !== true) {
                     fail(
@@ -735,10 +752,12 @@ export async function mutateOrder(orderId: string, kind: MutationKind, raw: unkn
                     ? { refund: refundSummary }
                     : {}),
             };
+            if (order.shopOrderId && changed && (kind === "shop-confirm" || kind === "status" || kind === "delete")) shopPurchaseId = order.shopOrderId;
             await tx.orderMutation.create({ data: { orderId, requestId, fingerprint: hash, result } });
             return result;
         }, { maxWait: 10000, timeout: 60000 });
         if (shipped) void queueShippedSms(businessId, [orderId]);
+        if (shopPurchaseId) void queueShopConfirmedEmail(shopPurchaseId);
         return outcome;
     } finally { await prisma.$disconnect(); }
 }

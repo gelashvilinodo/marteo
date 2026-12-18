@@ -24,7 +24,7 @@ export async function getOrdersPgPage(
 ): Promise<OrdersPageData> {
     const text = (key: string) => typeof params[key] === "string" ? params[key].trim() : "";
     const sort: OrdersSort = Object.hasOwn(ordering, text("sort")) ? text("sort") as OrdersSort : "date-desc";
-    const { filter, payment, query, range, base, where, view } = await resolveOrdersView(client, businessId, params);
+    const { filter, payment, zone, query, range, base, where, view } = await resolveOrdersView(client, businessId, params);
     const rawPage = Number(text("page"));
     const requestedPage = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
     return client.withReadTransaction(async tx => {
@@ -49,7 +49,7 @@ export async function getOrdersPgPage(
         const records = await getOrderRecords(tx, businessId, ids.map(row => row.id), Boolean(singleOrderId));
         return {
             orders: records.map(record => serializeOrderRecord(record, Boolean(singleOrderId))), invoiceCounts, queueCounts, counts,
-            filter, query, sort, payment, view, scheduledCount, period: range.period, from: range.from, to: range.to, periodError: range.error,
+            filter, query, sort, payment, zone, view, scheduledCount, period: range.period, from: range.from, to: range.to, periodError: range.error,
             totalOrders, currentPage, totalPages, pageSize: PAGE_SIZE,
         };
     });

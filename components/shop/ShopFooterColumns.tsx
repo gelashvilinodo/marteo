@@ -43,6 +43,7 @@ export default function ShopFooterColumns() {
                 ...SHOP_NAV.map(item => ({ label: item.label, href: `/shop?view=${item.view}` })),
                 { label: "შენახულები", href: "/shop/saved" },
                 { label: "კალათა", href: "/shop/cart" },
+                { label: "ჩემი შეკვეთები", href: "/shop/orders" },
             ]} />
             <LinkColumn title="კატეგორიები" links={SHOP_CATEGORIES.slice(0, 6).map(category => ({
                 label: category.label, href: `/shop?category=${encodeURIComponent(category.key)}`,

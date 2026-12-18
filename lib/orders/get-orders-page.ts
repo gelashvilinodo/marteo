@@ -20,6 +20,7 @@ export type OrdersFilter =
     | "returned";
 
 import { resolveBusinessPeriod } from "./business-period";
+import { isDeliveryZone, type DeliveryZone } from "./order-form";
 export type OrdersSort = "date-desc" | "date-asc" | "number-desc" | "number-asc" | "recipient-asc" | "recipient-desc";
 export type OrdersPaymentFilter = "all" | "PAID" | "UNPAID" | "PARTIALLY_PAID" | "COURIER_ONLY_PAID" | "UNKNOWN";
 const PAGE_SIZE = 15;
@@ -59,6 +60,8 @@ export async function getOrdersPage(
     const sort: OrdersSort = allowedSorts.includes(text("sort") as OrdersSort) ? text("sort") as OrdersSort : "date-desc";
     const allowedPayments: OrdersPaymentFilter[] = ["all", "PAID", "UNPAID", "PARTIALLY_PAID", "COURIER_ONLY_PAID", "UNKNOWN"];
     const payment: OrdersPaymentFilter = allowedPayments.includes(text("payment") as OrdersPaymentFilter) ? text("payment") as OrdersPaymentFilter : "all";
+    const zoneText = text("zone");
+    const zone: DeliveryZone | "all" = isDeliveryZone(zoneText) ? zoneText : "all";
     const ordering: Record<OrdersSort, Prisma.OrderOrderByWithRelationInput[]> = {
         "date-desc": [{ createdAt: "desc" }, { id: "desc" }],
         "date-asc": [{ createdAt: "asc" }, { id: "asc" }],
@@ -86,6 +89,7 @@ export async function getOrdersPage(
     };
 
     if (payment !== "all") where.paymentStatus = payment;
+    if (zone !== "all") where.deliveryZone = zone;
 
     if (filter !== "all") {
         where.status =
@@ -197,7 +201,7 @@ export async function getOrdersPage(
             }
 
             const totalOrders =
-                !query && payment === "all"
+                !query && payment === "all" && zone === "all"
                     ? filter === "all"
                         ? counts.all
                         : (
@@ -241,6 +245,7 @@ export async function getOrdersPage(
                 query,
                 sort,
                 payment,
+                zone,
                 period: range.period,
                 from: range.from,
                 to: range.to,

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
 import type { StorefrontCard as Card } from "@/lib/marteoshop/storefront";
 import { useShopBag } from "@/components/shop/ShopBag";
+import { useShopAuth } from "@/components/shop/ShopAuth";
 import ShopVariantPicker from "@/components/shop/ShopVariantPicker";
 import CardPhotoStrip from "@/components/shop/CardPhotoStrip";
 
@@ -18,11 +20,13 @@ const roundButton = "flex h-8 w-8 shrink-0 items-center justify-center rounded-f
  * პროდუქტის ქარდი: მომრგვალებული ჩარჩო, შიგნით მომრგვალებული ფოტო (ტელეფონზე ფოტო ჩარჩოს ეკვრის, ბადე ეკრანის კიდემდეა). მთელი ქარდი პროდუქტის გვერდის ბმულია; მაღაზიის სახელი ქარდზე არ წერია. ფოტოზე მარჯვნივ ზემოთ — გული (შენახვა),
  * ქვემოთ — ფერები. ქვემოთ ფასი და ორი ღილაკი:
  * - კალათა: ჩართვა / გამორთვა (დამატება ერთი ცალით ან ამოშლა). რაოდენობა მხოლოდ კალათის გვერდზე იცვლება.
- * - ყიდვა: კალათას არ ეხება — ერთი პროდუქტის პირდაპირი ყიდვის გვერდი (ჯერ არ არის აწყობილი).
+ * - ყიდვა: კალათას არ ეხება — ერთი პროდუქტის (1 ცალი) ყიდვის გვერდი /shop/buy.
  * ყველა ქარდი ერთი ზომისაა: ფოტო ყოველთვის კვადრატია, სახელს და აღწერას თითო-ორი ხაზი აქვს.
  */
 export default function StorefrontCard({ product }: { product: Card }) {
+    const router = useRouter();
     const { isFavorite, toggleFavorite, cart, setCartQuantity } = useShopBag();
+    const { requireLogin } = useShopAuth();
     const [picker, setPicker] = useState<"cart" | "buy" | null>(null);
     const favorite = isFavorite(product.id);
     // კალათაშია, თუ ამ პროდუქტის რომელიმე ფერი / ზომა კალათაშია.
@@ -37,7 +41,8 @@ export default function StorefrontCard({ product }: { product: Card }) {
     function act(kind: "cart" | "buy", variantId: string) {
         // კალათაში ერთი ცალი ემატება; ღილაკი და ჰედერის ციფრი მაშინვე იცვლება.
         if (kind === "cart") void setCartQuantity(variantId, 1);
-        // TODO: ერთი პროდუქტის ყიდვის გვერდი (კალათის გვერდის ავლით) — შემდეგი ეტაპი; მანამდე „ყიდვა“ არაფერს აკეთებს.
+        // ყიდვა: მხოლოდ ეს ვარიანტი, 1 ცალი, კალათის ავლით. შეუსვლელს ჯერ შესვლის ფანჯარა ეხსნება.
+        else if (requireLogin("buy")) router.push(`/shop/buy?v=${encodeURIComponent(variantId)}&q=1`);
     }
 
     function start(kind: "cart" | "buy") {
@@ -46,6 +51,8 @@ export default function StorefrontCard({ product }: { product: Card }) {
             for (const variant of inCart) void setCartQuantity(variant.id, 0);
             return;
         }
+        // ყიდვა შესვლის გარეშე არ შეიძლება — ფერის / ზომის არჩევამდე ვამოწმებთ.
+        if (kind === "buy" && !requireLogin("buy")) return;
         // ერთი ვარიანტი — პირდაპირ; რამდენიმე (ფერი / ზომა) — ჯერ არჩევა.
         if (product.variants.length === 1) act(kind, product.variants[0].id);
         else if (product.variants.length > 1) setPicker(kind);

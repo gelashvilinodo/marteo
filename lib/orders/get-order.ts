@@ -167,11 +167,14 @@ export async function getOrder(orderId: string) {
             number: order.number,
             expectedVersion: order.invoiceVersion,
             status: order.status,
+            // marteoShop-ის შეკვეთა მყიდველმა გააფორმა და გადაიხადა: გამყიდველი მის მონაცემებს ვერ ცვლის.
             editable:
+                !order.shopOrderId &&
                 order.status !== "COMPLETED" &&
                 order.status !== "RETURNED" &&
                 !hasReturnHistory,
-            productsEditable: order.status === "PROCESSING" && !hasReturnHistory,
+            fromShop: Boolean(order.shopOrderId),
+            productsEditable: !order.shopOrderId && order.status === "PROCESSING" && !hasReturnHistory,
             stockReturned: Boolean(order.stockReturnedAt),
             deleteRequestedAt: order.deleteRequestedAt?.toISOString() ?? null,
 

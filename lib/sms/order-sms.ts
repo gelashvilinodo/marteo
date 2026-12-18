@@ -8,6 +8,7 @@ import { deliverNoticeChannels, notifyOwners } from "@/lib/subscription/notices"
 import { planAllows } from "@/lib/subscription/plan-state";
 import { PLAN_LIMITS } from "@/lib/subscription/plans";
 import { sendSms } from "./index";
+import { queueShopShippedEmails } from "@/lib/marteoshop/buyer-email";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -131,6 +132,12 @@ export async function sendShippedSms(businessId: string, orderIds: readonly stri
     if (!orderIds.length) return;
     const prisma = createPrismaClient();
     try {
+        // marteoShop-ის შეკვეთა: მყიდველის ელფოსტა ვიცით, ამიტომ SMS-ის ნაცვლად წერილი მიდის (უფასო და SMS-ის ლიმიტს არ ხარჯავს).
+        const shopOrders = new Set((await prisma.order.findMany({
+            where: { id: { in: [...orderIds] }, businessId, shopOrderId: { not: null } }, select: { id: true },
+        })).map(order => order.id));
+        if (shopOrders.size) void queueShopShippedEmails([...shopOrders]);
+        orderIds = orderIds.filter(id => !shopOrders.has(id));
         let notice = false;
         for (const orderId of orderIds) {
             const result = await reserve(prisma, businessId, orderId).catch(error => {

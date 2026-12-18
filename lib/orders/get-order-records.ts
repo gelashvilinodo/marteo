@@ -25,6 +25,8 @@ type RecordRow = {
     courierFee: string; stockReturnedAt: Date | null; deleteRequestedAt: Date | null;
     fulfillmentCycle: number; createdAt: Date; updatedAt: Date; createdByName: string | null;
     invoiceVersion: number; lastPrintedInvoiceVersion: number | null; invoicePrintedAt: Date | null;
+    /** marteoShop-იდან შემოსული შეკვეთა: test — სატესტო ყიდვა, confirmed — მაღაზიამ დაადასტურა. null — ჩვეულებრივი შეკვეთა. */
+    shop: { test: boolean; confirmed: boolean } | null;
     items: ItemRow[];
     returns: Array<{ status: "PENDING" | "RECEIVED"; fulfillmentCycle: number; items: Array<{ orderItemId: string; quantity: number }> }>;
     payments: Array<{ id: string; amount: string; method: "CASH" | "BANK_TRANSFER" | "CARD" | "COURIER" | "UNKNOWN"; bankName: string | null; createdAt: string }>;
@@ -61,6 +63,9 @@ export async function getOrderRecords(
             o."paymentStatus"::text AS "paymentStatus", o."courierFee"::text AS "courierFee",
             o."stockReturnedAt", o."deleteRequestedAt", o."fulfillmentCycle", o."createdAt", o."updatedAt",
             o."invoiceVersion", o."lastPrintedInvoiceVersion", o."invoicePrintedAt",
+            CASE WHEN o."shopOrderId" IS NOT NULL THEN jsonb_build_object(
+                'test', coalesce((SELECT so.test FROM "ShopOrder" so WHERE so.id = o."shopOrderId"), false),
+                'confirmed', o."shopConfirmedAt" IS NOT NULL) END AS shop,
             (SELECT NULLIF(btrim(concat_ws(' ', u."firstName", u."lastName")), '') FROM "User" u WHERE u.id = o."createdById") AS "createdByName",
             COALESCE((SELECT jsonb_agg(
                 jsonb_build_object('id', i.id, 'name', i.name, 'quantity', i.quantity,

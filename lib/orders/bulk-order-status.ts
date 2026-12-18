@@ -127,6 +127,8 @@ export async function bulkOrderStatus(raw: unknown) {
                     WHERE o."businessId" = ${businessId}
                         AND o."deletedAt" IS NULL
                         AND o.status = 'PROCESSING'
+                        -- დაუდასტურებელი marteoShop-ის შეკვეთა ჯგუფურად არ იგზავნება (ჯერ მაღაზიამ უნდა დაადასტუროს).
+                        AND (o."shopOrderId" IS NULL OR o."shopConfirmedAt" IS NOT NULL)
                         -- მომავალში დაგეგმილი შეკვეთა მხოლოდ მაშინ იგზავნება, თუ მომხმარებელმა ადრე გაგზავნა დაადასტურა.
                         AND (${includeScheduled} OR NOT COALESCE(o."scheduledShipDate" > ${tbilisiToday()}::date, false))
                         ${ids ? Prisma.sql`AND o.id = ANY(${ids})` : Prisma.empty}

@@ -21,7 +21,8 @@ export async function sendOrderAction(
         | "exchange"
         | "refund"
         | "resolve-payment"
-        | "cancel-deletion",
+        | "cancel-deletion"
+        | "shop-confirm",
     payload: Record<string, unknown>,
     signal?: AbortSignal,
 ) {

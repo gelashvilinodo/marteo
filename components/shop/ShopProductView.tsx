@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { useShopBag } from "@/components/shop/ShopBag";
+import { useShopAuth } from "@/components/shop/ShopAuth";
 import AnimatedPrice from "@/components/shop/AnimatedPrice";
 import ShopDescription from "@/components/shop/ShopDescription";
 import type { ShopPageColor, ShopPageProduct } from "@/lib/marteoshop/product-page";
@@ -60,6 +61,7 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
     const unit = product.unit ?? "ცალი";
     const swipeStart = useRef<number | null>(null);
     const { isFavorite, toggleFavorite, cart, setCartQuantity, notify } = useShopBag();
+    const { requireLogin } = useShopAuth();
     // ეს ფერი + ზომა უკვე კალათაშია? მაშინ რაოდენობის მრიცხველი კალათის რაოდენობას აჩვენებს და ცვლის.
     const cartQuantity = cart[variant.id] ?? 0;
     const inCart = cartQuantity > 0;
@@ -96,9 +98,11 @@ export default function ShopProductView({ product, categoryLabel }: { product: S
         if (inCart) void setCartQuantity(variant.id, value);
         else setQuantity(value);
     };
-    // TODO: ერთი პროდუქტის ყიდვის გვერდი (კალათის გვერდის ავლით) — შემდეგი ეტაპი. „ყიდვა“ კალათას არ ეხება.
-    // TODO: ერთი პროდუქტის ყიდვის გვერდი — შემდეგი ეტაპი; მანამდე „ყიდვა“ არაფერს აკეთებს.
-    const buyNow = () => undefined;
+    // პირდაპირი ყიდვა: მხოლოდ ეს ფერი + ზომა არჩეული რაოდენობით, კალათას არ ეხება. შეუსვლელს ჯერ შესვლის ფანჯარა ეხსნება.
+    const buyNow = () => {
+        if (stock <= 0 || !requireLogin("buy")) return;
+        router.push(`/shop/buy?v=${encodeURIComponent(variant.id)}&q=${Math.max(1, Math.min(Math.floor(stock), shownQuantity))}`);
+    };
 
     // „მარაგშია“ არ იწერება (ამოწურული პროდუქტი მაღაზიაში საერთოდ არ ჩანს); მხოლოდ გაფრთხილება, როცა ცოტა დარჩა ან ეს ვარიანტი ამოიწურა.
     const stockText = stock <= 0 ? (showSizes ? "ეს ზომა ამ ფერში ამოიწურა" : "ეს ფერი ამოიწურა")

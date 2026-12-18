@@ -3,6 +3,7 @@ import { sql, join, type Sql } from "@prisma/client-runtime-utils";
 import type { OrdersFilter, OrdersPaymentFilter } from "./get-orders-page";
 import { resolveBusinessPeriod } from "./business-period";
 import { tbilisiToday } from "./scheduled-ship";
+import { isDeliveryZone, type DeliveryZone } from "./order-form";
 
 type Reader = {
     $queryRaw<T = unknown>(query: TemplateStringsArray, ...values: unknown[]): PromiseLike<T>;
@@ -14,7 +15,7 @@ export const ORDER_STATUS_BY_FILTER: Record<Exclude<OrdersFilter, "all">, string
 const FILTERS: OrdersFilter[] = ["all", "processing", "shipped", "completed", "canceled", "returned"];
 const PAYMENTS: OrdersPaymentFilter[] = ["all", "PAID", "UNPAID", "PARTIALLY_PAID", "COURIER_ONLY_PAID", "UNKNOWN"];
 
-// შეკვეთების სიის ფილტრი (პერიოდი, სტატუსი, გადახდა, ძებნა) ერთ ადგილას:
+// შეკვეთების სიის ფილტრი (პერიოდი, სტატუსი, გადახდა, ქალაქი/რეგიონი, ძებნა) ერთ ადგილას:
 // სიაც, ღილაკების რაოდენობებიც, ბეჭდვაც და ჯგუფური სტატუსიც ზუსტად ერთსა და იმავე შეკვეთებს ხედავს.
 export async function resolveOrdersView(
     reader: Reader, businessId: string, params: Record<string, string | string[] | undefined>,
@@ -24,6 +25,8 @@ export async function resolveOrdersView(
     const payment: OrdersPaymentFilter = PAYMENTS.includes(text("payment") as OrdersPaymentFilter) ? text("payment") as OrdersPaymentFilter : "all";
     const range = await resolveBusinessPeriod(reader, businessId, text("period"), text("from"), text("to"));
     const query = text("q");
+    const zoneText = text("zone");
+    const zone: DeliveryZone | "all" = isDeliveryZone(zoneText) ? zoneText : "all";
     const view: OrdersScheduleView = text("view") === "scheduled" ? "scheduled" : "current";
     const base = sql`o."businessId" = ${businessId} AND o."deletedAt" IS NULL AND o."createdAt" >= ${range.start} AND o."createdAt" < ${range.end}`;
     const future = futureScheduledSql();
@@ -34,6 +37,8 @@ export async function resolveOrdersView(
         : [base, sql`NOT ${future}`];
     if (filter !== "all" && view === "current") clauses.push(sql`o.status = ${ORDER_STATUS_BY_FILTER[filter]}`);
     if (payment !== "all") clauses.push(sql`o."paymentStatus" = ${payment}`);
+    // ქალაქი / რეგიონი შეკვეთის „მიწოდების“ ველიდან.
+    if (zone !== "all") clauses.push(sql`o."deliveryZone"::text = ${zone}`);
     if (query) {
         // Preserve Prisma contains semantics, including LIKE wildcards.
         const search = [
@@ -49,7 +54,7 @@ export async function resolveOrdersView(
         clauses.push(sql`(${join(search, " OR ")})`);
     }
     const where: Sql = join(clauses, " AND ");
-    return { filter: view === "scheduled" ? "all" as const : filter, payment, query, range, base, where, view };
+    return { filter: view === "scheduled" ? "all" as const : filter, payment, zone, query, range, base, where, view };
 }
 
 export type OrdersScheduleView = "current" | "scheduled";

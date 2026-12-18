@@ -5,7 +5,7 @@ import { Icon } from "@iconify/react";
 import { useShopAuth } from "@/components/shop/ShopAuth";
 
 /** შენახულების / კალათის გვერდის ცარიელი ან „შედით ანგარიშზე“ მდგომარეობა. */
-export default function ShopEmptyState({ icon, title, text, login }: { icon: string; title: string; text: string; login?: "favorite" | "cart" }) {
+export default function ShopEmptyState({ icon, title, text, login }: { icon: string; title: string; text: string; login?: "favorite" | "cart" | "buy" | "orders" }) {
     const { openLogin } = useShopAuth();
     return <div className="mx-auto mt-6 flex max-w-md flex-col items-center rounded-[28px] bg-surface px-6 py-14 text-center shadow-[0_12px_32px_-14px_rgba(15,28,46,0.22)] ring-1 ring-black/[0.04] dark:ring-white/[0.06]">
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#0f1c2e] text-[var(--shop-logo)]">

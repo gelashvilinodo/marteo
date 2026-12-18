@@ -23,6 +23,9 @@ export { statuses, payments, number, recipient, date } from "./order-labels";
 import { statuses, payments, methods, number, recipient, date } from "./order-labels";
 import { earlyShipQuestion, shipSchedule } from "@/lib/orders/scheduled-ship";
 
+/** marteoShop-ის შეკვეთა, რომელიც მაღაზიამ ჯერ არ დაადასტურა („მუშავდება“-ს ნაცვლად). */
+const SHOP_AWAITING = { label: "ელოდება დადასტურებას", icon: "solar:shop-2-linear", tone: "text-warning bg-warning/10" };
+
 export function Status({
     order,
     onReturn,
@@ -42,6 +45,12 @@ export function Status({
 
     const retry = useRef<Record<string, unknown> | null>(null);
     const running = useRef(false);
+    // marteoShop-ის შეკვეთა, რომელიც მაღაზიას ჯერ არ დაუდასტურებია: მენიუში მხოლოდ „დადასტურება“ და „გაუქმებაა“.
+    const [shopConfirmed, setShopConfirmed] = useState(order.shop?.confirmed ?? true);
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- სერვერის მნიშვნელობასთან სინქრონი
+        setShopConfirmed(order.shop?.confirmed ?? true);
+    }, [order.shop?.confirmed]);
 
     const completionDialog = useRef<HTMLDialogElement>(null);
     const [fullPaymentReceived, setFullPaymentReceived] = useState(false);
@@ -87,7 +96,8 @@ export function Status({
                 .includes(current.status)
         );
 
-    const status = statuses[current.status];
+    const awaitingShop = !shopConfirmed && current.status === "PROCESSING";
+    const status = awaitingShop ? SHOP_AWAITING : statuses[current.status];
 
     const canCompleteAfterReturn =
         current.status === "SHIPPED" &&
@@ -95,7 +105,7 @@ export function Status({
         !order.deleteRequestedAt &&
         !order.stockReturnedAt;
 
-    const availableStatuses = order.hasReturnHistory
+    const availableStatuses = awaitingShop ? ["CANCELED" as const] : order.hasReturnHistory
         ? canCompleteAfterReturn
             ? ["COMPLETED" as const]
             : []
@@ -148,6 +158,26 @@ export function Status({
                     await onChanged(order.id);
                 });
             }
+        } finally {
+            running.current = false;
+            setBusy(false);
+        }
+    }
+
+    // marteoShop-ის შეკვეთის დადასტურება: მყიდველი ხედავს, რომ მაღაზიამ შეკვეთა მიიღო; მერე ჩვეულებრივი სტატუსები იხსნება.
+    async function confirmShop() {
+        if (running.current || busy || refreshing) return;
+        running.current = true;
+        setBusy(true);
+        setError("");
+        try {
+            const result = await sendOrderAction(order.id, "shop-confirm", { requestId: crypto.randomUUID(), expectedVersion: current.version });
+            setShopConfirmed(true);
+            setCurrent(value => ({ ...value, version: result.version }));
+            startRefresh(async () => { await onChanged(order.id); });
+        } catch (cause: unknown) {
+            setError(cause instanceof OrderActionError && cause.status < 500 ? cause.message : "დადასტურება ვერ მოხერხდა. სცადეთ ხელახლა.");
+            if (cause instanceof OrderActionError && cause.status === 409) startRefresh(async () => { await onChanged(order.id); });
         } finally {
             running.current = false;
             setBusy(false);
@@ -241,6 +271,12 @@ export function Status({
                             onChange={event => {
                                 const value = event.target.value;
 
+                                if (value === "SHOP_CONFIRM") {
+                                    event.target.value = current.status;
+                                    void confirmShop();
+                                    return;
+                                }
+
                                 if (value === "RETURN_ACTION") {
                                     event.target.value = current.status;
                                     onReturn(order.id);
@@ -254,6 +290,10 @@ export function Status({
                             <option value={current.status}>
                                 {status.label}
                             </option>
+
+                            {awaitingShop && (
+                                <option value="SHOP_CONFIRM">დადასტურება</option>
+                            )}
 
                             {availableStatuses.map(value => (
                                 <option key={value} value={value}>
@@ -556,7 +596,8 @@ export function OrderDetailsBody({
 
                 <div className="flex shrink-0 items-center gap-2">
                     <OrderInvoiceButton orderId={order.id} />
-                    {order.status !== "COMPLETED" &&
+                    {!order.shop &&
+                        order.status !== "COMPLETED" &&
                         order.status !== "RETURNED" &&
                         !order.hasReturnHistory && (
                             <OrderEditButton

@@ -13,7 +13,13 @@ const REARM_MS = 220;    // ამდენ ხანს ბორბალი �
  * გადაიწევა და მაშინვე ბრუნდება, მომხმარებელი ბორბალს აგრძელებს თუ არა. ჰედერი ამ ზოლის გარეთაა და არ ინძრევა.
  * ტელეფონზე (თითით სქროლი) ოპერაციული სისტემის საკუთარი მოძრაობა რჩება: iPhone-ზე ზამბარა, Android-ზე „გაჭიმვა“.
  */
+// ამ გვერდებზე ფუტერი არ ჩანს: კალათა და ყიდვა ყიდვაზეა ორიენტირებული, ბოლოში ზედმეტი ბმულები არ სჭირდება.
+const NO_FOOTER = new Set(["/shop/cart", "/shop/buy"]);
+const NO_FOOTER_PREFIX = ["/shop/buy/"];
+
 export default function ShopScrollArea({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+    const pathname = usePathname();
+    const showFooter = !NO_FOOTER.has(pathname) && !NO_FOOTER_PREFIX.some(prefix => pathname.startsWith(prefix));
     const scrollRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
 
@@ -62,7 +68,7 @@ export default function ShopScrollArea({ children, footer }: { children: ReactNo
         <Suspense fallback={null}><ScrollToTopOnNavigate scrollRef={scrollRef} /></Suspense>
         <div ref={contentRef} className="flex min-h-full flex-col">
             <div className="flex-1">{children}</div>
-            {footer}
+            {showFooter && footer}
         </div>
     </div>;
 }

@@ -599,6 +599,11 @@ model Order {
   scheduledShipDate         DateTime?     @db.Date
   /// ბოლოს რომელ დღეს მოვიდა შეხსენება ამ დაგეგმილ შეკვეთაზე: ერთ დღეში მეორედ აღარ მოდის.
   scheduleRemindedOn        DateTime?     @db.Date
+  /// marteoShop-იდან შემოსული შეკვეთა: მყიდველის ყიდვა (ShopOrder). NULL — ჩვეულებრივი შეკვეთა.
+  shopOrderId               String?
+  shopOrder                 ShopOrder?    @relation(fields: [shopOrderId], references: [id], onDelete: SetNull)
+  /// marteoShop-ის შეკვეთა მაღაზიამ დაადასტურა. NULL — ელოდება დადასტურებას (გაგზავნა / დასრულება მანამდე არ შეიძლება).
+  shopConfirmedAt           DateTime?
   businessId                String
   customerId                String?
   recipientPhone            String
@@ -630,6 +635,7 @@ model Order {
   @@index([createdAt])
   @@index([businessId, deletedAt, createdAt])
   @@index([businessId, scheduledShipDate])
+  @@index([shopOrderId])
 }
 
 model OrderItem {
@@ -1832,6 +1838,8 @@ enum NotificationKind {
   SMS_LOW
   /// დაგეგმილი გაგზავნის შეხსენება (წინა დღეს, იმ დღეს და დაგვიანებისას).
   ORDER_SCHEDULE
+  /// ახალი შეკვეთა marteoShop-იდან (დასადასტურებელი).
+  SHOP_ORDER
 }
 
 enum NotificationPlanAudience {
@@ -2222,6 +2230,32 @@ model ShopCustomer {
   sessions  ShopCustomerSession[]
   favorites ShopFavorite[]
   cartItems ShopCartItem[]
+  orders    ShopOrder[]
+}
+
+// marteoShop-ის ერთი ყიდვა: მყიდველის მონაცემები და ჯამი. თითო მაღაზიას მართეოში თავისი შეკვეთა აქვს (Order.shopOrderId).
+// test — სატესტო ყიდვა, რეალური გადახდა არ მომხდარა. მყიდველის ანგარიშის წაშლისას ჩანაწერი რჩება (გამყიდველის შეკვეთებისთვის).
+model ShopOrder {
+  id              String       @id @default(cuid())
+  customerId      String?
+  clientRequestId String
+  firstName       String
+  lastName        String
+  phone           String
+  zone            DeliveryZone
+  address         String
+  comment         String?
+  /// ნაყიდის ასლი მყიდველისთვის: [{ businessId, variantId, productId, productName, color, size, quantity, price, photoUrl }].
+  items           Json
+  total           Decimal      @db.Decimal(12, 2)
+  test            Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+
+  customer ShopCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  orders   Order[]
+
+  @@unique([customerId, clientRequestId])
+  @@index([customerId, createdAt])
 }
 
 // მყიდველის დაგულებული პროდუქტი (ერთი პროდუქტი ერთხელ).
